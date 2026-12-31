@@ -1,0 +1,26 @@
+name: Test SOLANA AUTO BOT PRO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica repository
+        uses: actions/checkout@v4
+
+      - name: Installa Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verifica Python
+        run: python --version
+
+      - name: Verifica file del bot
+        run: |
+          test -f main.py
+          test -f requirements.txt
+          test -f README.md
+          echo "I tre file sono presenti"
