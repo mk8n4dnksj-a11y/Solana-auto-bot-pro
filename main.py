@@ -11,7 +11,7 @@ from urllib.request import Request, urlopen
 DB = "paper_trading.db"
 START_CASH_USD = 50.0
 POSITION_USD = 5.0
-MAX_POSITIONS = 2
+MAX_POSITIONS = 4
 STOP_LOSS = 0.05
 TAKE_PROFIT = 0.10
 MIN_LIQUIDITY_USD = 25_000
