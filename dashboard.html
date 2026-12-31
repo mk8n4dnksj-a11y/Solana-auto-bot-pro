@@ -1,1 +1,413 @@
 
+
+<!DOCTYPE html>
+
+<html lang="it">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>SOLANA AUTO BOT PRO</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;padding:20px;
+
+ font-family:Arial,sans-serif;
+
+ background:#fff;color:#202538;
+
+}
+
+header{text-align:center;margin-bottom:20px}
+
+h1{font-size:25px;margin:5px;color:#242b42}
+
+header p{color:#7d8495;font-size:12px;letter-spacing:2px}
+
+.container{max-width:900px;margin:auto}
+
+.mascot{
+
+ text-align:center;
+
+ background:#fff;
+
+ border:1px solid #eee;
+
+ border-radius:22px;
+
+ padding:15px;
+
+}
+
+.octopus{
+
+ width:100%;max-width:360px;
+
+ animation:float 3s ease-in-out infinite;
+
+ filter:drop-shadow(0 12px 12px #e9b5c8);
+
+}
+
+@keyframes float{
+
+ 0%,100%{transform:translateY(0) rotate(-1deg)}
+
+ 50%{transform:translateY(-12px) rotate(1deg)}
+
+}
+
+.subtitle{font-size:13px;color:#888}
+
+.stats{
+
+ display:grid;
+
+ grid-template-columns:repeat(2,1fr);
+
+ gap:10px;margin:18px 0;
+
+}
+
+.stat{
+
+ background:#f7f8fb;border:1px solid #e8eaf0;
+
+ border-radius:15px;padding:15px;text-align:center;
+
+}
+
+.stat span{display:block;color:#777;font-size:12px}
+
+.stat strong{display:block;font-size:22px;margin-top:8px}
+
+h2{font-size:18px;margin:25px 0 12px}
+
+.positions{
+
+ display:grid;
+
+ grid-template-columns:repeat(2,minmax(0,1fr));
+
+ gap:12px;
+
+}
+
+.position{
+
+ border:1px solid #e5e7ee;
+
+ border-radius:16px;padding:14px;
+
+ background:#fff;
+
+ box-shadow:0 4px 14px #00000008;
+
+}
+
+.position h3{margin:0 0 8px;font-size:15px}
+
+.status{font-size:12px;color:#888;margin:8px 0 13px}
+
+.actions{display:flex;gap:8px}
+
+button{
+
+ border:0;border-radius:9px;padding:11px 8px;
+
+ font-weight:bold;color:white;flex:1;
+
+ cursor:pointer;
+
+}
+
+.buy{background:#16a765}
+
+.sell{background:#e34b58}
+
+button:active{transform:scale(.97)}
+
+.log{
+
+ background:#f7f8fb;border-radius:14px;
+
+ padding:13px;font-size:12px;
+
+ min-height:60px;color:#596174;
+
+}
+
+.notice{
+
+ margin-top:18px;padding:12px;
+
+ background:#fff8e9;border:1px solid #f3dfb2;
+
+ border-radius:12px;font-size:12px;color:#765c25;
+
+}
+
+footer{text-align:center;color:#aaa;font-size:11px;margin:25px 0}
+
+@media(max-width:420px){
+
+ body{padding:12px}
+
+ .positions{gap:8px}
+
+ .position{padding:10px}
+
+ button{font-size:11px}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+
+ <h1>🐙 SOLANA AUTO BOT PRO</h1>
+
+ <p>PAPER TRADING DASHBOARD</p>
+
+</header>
+
+<section class="mascot">
+
+ <img class="octopus"
+
+ src="polipo-corallo.png"
+
+ alt="Mascotte polipo rosa corallo">
+
+ <div class="subtitle">
+
+ Il tuo assistente di trading a otto tentacoli
+
+ </div>
+
+</section>
+
+<section class="stats">
+
+ <div class="stat">
+
+  <span>CAPITALE VIRTUALE</span>
+
+  <strong id="capital">50,00 €</strong>
+
+ </div>
+
+ <div class="stat">
+
+  <span>PROFITTO SIMULATO</span>
+
+  <strong id="profit">0,00 €</strong>
+
+ </div>
+
+ <div class="stat">
+
+  <span>OBIETTIVO</span>
+
+  <strong>400,00 €</strong>
+
+ </div>
+
+ <div class="stat">
+
+  <span>POSIZIONI APERTE</span>
+
+  <strong id="openCount">0 / 4</strong>
+
+ </div>
+
+</section>
+
+<h2>🐙 Le quattro operazioni</h2>
+
+<section class="positions">
+
+ <div class="position">
+
+  <h3>🟣 Tentacolo 1</h3>
+
+  <div class="status" id="status0">In attesa</div>
+
+  <div class="actions">
+
+   <button class="buy" onclick="demoBuy(0)">BUY</button>
+
+   <button class="sell" onclick="demoSell(0)">SELL</button>
+
+  </div>
+
+ </div>
+
+ <div class="position">
+
+  <h3>🟣 Tentacolo 2</h3>
+
+  <div class="status" id="status1">In attesa</div>
+
+  <div class="actions">
+
+   <button class="buy" onclick="demoBuy(1)">BUY</button>
+
+   <button class="sell" onclick="demoSell(1)">SELL</button>
+
+  </div>
+
+ </div>
+
+ <div class="position">
+
+  <h3>🟣 Tentacolo 3</h3>
+
+  <div class="status" id="status2">In attesa</div>
+
+  <div class="actions">
+
+   <button class="buy" onclick="demoBuy(2)">BUY</button>
+
+   <button class="sell" onclick="demoSell(2)">SELL</button>
+
+  </div>
+
+ </div>
+
+ <div class="position">
+
+  <h3>🟣 Tentacolo 4</h3>
+
+  <div class="status" id="status3">In attesa</div>
+
+  <div class="actions">
+
+   <button class="buy" onclick="demoBuy(3)">BUY</button>
+
+   <button class="sell" onclick="demoSell(3)">SELL</button>
+
+  </div>
+
+ </div>
+
+</section>
+
+<h2>📊 Registro operazioni</h2>
+
+<div class="log" id="log">
+
+ Nessuna operazione registrata.
+
+</div>
+
+<div class="notice">
+
+ <strong>Modalità dimostrativa:</strong>
+
+ i pulsanti BUY e SELL servono esclusivamente
+
+ a provare l'interfaccia. Non effettuano acquisti,
+
+ vendite o transazioni reali e non sono collegati
+
+ al bot.
+
+</div>
+
+<footer>
+
+ SOLANA AUTO BOT PRO · SIMULAZIONE VIRTUALE
+
+</footer>
+
+</div>
+
+<script>
+
+const positions=[false,false,false,false];
+
+function updateCount(){
+
+ document.getElementById("openCount").textContent=
+
+ positions.filter(Boolean).length+" / 4";
+
+}
+
+function addLog(message){
+
+ const log=document.getElementById("log");
+
+ const line=document.createElement("div");
+
+ line.textContent=new Date().toLocaleTimeString("it-IT")+" — "+message;
+
+ log.prepend(line);
+
+}
+
+function demoBuy(index){
+
+ if(positions[index]){
+
+  addLog("Tentacolo "+(index+1)+": posizione già aperta.");
+
+  return;
+
+ }
+
+ positions[index]=true;
+
+ document.getElementById("status"+index).textContent=
+
+ "🟢 BUY simulato — posizione aperta";
+
+ updateCount();
+
+ addLog("BUY dimostrativo — posizione "+(index+1));
+
+}
+
+function demoSell(index){
+
+ if(!positions[index]){
+
+  addLog("Tentacolo "+(index+1)+": nessuna posizione da chiudere.");
+
+  return;
+
+ }
+
+ positions[index]=false;
+
+ document.getElementById("status"+index).textContent=
+
+ "🔴 SELL simulato — posizione chiusa";
+
+ updateCount();
+
+ addLog("SELL dimostrativo — posizione "+(index+1));
+
+}
+
+</script>
+
+</body>
+
+</html>
