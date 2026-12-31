@@ -1,3 +1,4 @@
+
 name: Test SOLANA AUTO BOT PRO
 
 on:
@@ -6,6 +7,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Scarica repository
         uses: actions/checkout@v5
@@ -18,9 +20,20 @@ jobs:
       - name: Verifica Python
         run: python --version
 
-      - name: Verifica file del bot
+      - name: Controlla i file
         run: |
           test -f main.py
           test -f requirements.txt
           test -f README.md
-          echo "I tre file sono presenti"
+          echo "File verificati"
+
+      - name: Controlla sintassi Python
+        run: python -m py_compile main.py
+
+      - name: Verifica database
+        run: |
+          python -c "import main; db=main.connect(); print('Database OK'); db.close()"
+
+      - name: Test connessione DexScreener
+        run: |
+          python -c "import main; pairs=main.discover_pairs(); print('Connessione OK - coppie trovate:', len(pairs))"
