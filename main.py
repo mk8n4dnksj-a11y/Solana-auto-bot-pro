@@ -16,7 +16,7 @@ STOP_LOSS = 0.05
 TAKE_PROFIT = 0.10
 MIN_LIQUIDITY_USD = 25_000
 MIN_VOLUME_1H_USD = 5_000
-POLL_SECONDS = 90
+POLL_SECONDS = 1
 
 def connect():
     db = sqlite3.connect(DB)
