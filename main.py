@@ -1,8 +1,8 @@
 
 """
-SOLANA AUTO BOT PRO — PAPER TRADING API
-10 posizioni virtuali, eventi di apertura/chiusura e storico.
-Nessuna transazione reale e nessuna chiave privata.
+SOLANA AUTO BOT PRO
+Paper trading backend — 10 posizioni simultanee.
+Nessun wallet, nessuna chiave privata, nessuna transazione reale.
 """
 
 import asyncio
@@ -20,9 +20,7 @@ DB = "paper_trading.db"
 START_CASH_USD = 50.0
 POSITION_USD = 5.0
 MAX_POSITIONS = 10
-MAX_TRACKED_TOKENS = 20
 
-TARGET_PROFIT_USD = 500.0
 STOP_LOSS = 0.05
 TAKE_PROFIT = 0.10
 
@@ -46,11 +44,21 @@ running = False
 worker: Optional[asyncio.Task] = None
 last_error = None
 logs = []
-history = []
+price_cache = {}
+last_scan = {
+    "pairs_received": 0,
+    "eligible": 0,
+    "updated": None
+}
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def log(message):
+    logs.append(f"{now()} {message}")
+    del logs[:-100]
 
 
 def db_conn():
@@ -87,11 +95,11 @@ def db_conn():
         )
     """)
 
-    # Compatibilità con il database creato dalla versione precedente.
     columns = {
         row["name"]
         for row in db.execute("PRAGMA table_info(trades)").fetchall()
     }
+
     if "token" not in columns:
         db.execute("ALTER TABLE trades ADD COLUMN token TEXT")
 
@@ -104,15 +112,10 @@ def db_conn():
     return db
 
 
-def log(message):
-    logs.append(f"{now()} {message}")
-    del logs[:-100]
-
-
 async def fetch_pairs():
     url = "https://api.dexscreener.com/latest/dex/search/?q=SOL"
 
-    async with httpx.AsyncClient(timeout=15) as client:
+    async with httpx.AsyncClient(timeout=20) as client:
         response = await client.get(url)
         response.raise_for_status()
         data = response.json()
@@ -130,12 +133,8 @@ async def fetch_pairs():
 
         try:
             price = float(item.get("priceUsd") or 0)
-            liquidity = float(
-                (item.get("liquidity") or {}).get("usd") or 0
-            )
-            volume = float(
-                (item.get("volume") or {}).get("h1") or 0
-            )
+            liquidity = float((item.get("liquidity") or {}).get("usd") or 0)
+            volume = float((item.get("volume") or {}).get("h1") or 0)
         except (TypeError, ValueError):
             continue
 
@@ -150,63 +149,79 @@ async def fetch_pairs():
             pairs.append({
                 "token": token,
                 "symbol": symbol,
-                "price": price
+                "price": price,
+                "liquidity": liquidity,
+                "volume_1h": volume
             })
 
-        if len(pairs) >= MAX_TRACKED_TOKENS:
+        if len(pairs) >= 30:
             break
 
-    return pairs
+    return pairs, len(data.get("pairs", []))
 
 
-def snapshot(db, price_map=None):
+def record_trade(db, symbol, action, price, usd, pnl, token):
+    db.execute("""
+        INSERT INTO trades
+        (time, symbol, action, price, usd, pnl, token)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """, (now(), symbol, action, price, usd, pnl, token))
+
+
+def get_positions(db):
+    rows = db.execute("""
+        SELECT token, symbol, entry, usd, opened
+        FROM positions
+        ORDER BY opened, token
+    """).fetchall()
+
+    result = []
+
+    for row in rows:
+        entry = float(row["entry"])
+        invested = float(row["usd"])
+
+        latest = price_cache.get(row["token"])
+        current_price = (
+            float(latest["price"])
+            if latest
+            else entry
+        )
+
+        value = invested * current_price / entry
+        pnl = value - invested
+        pnl_pct = (current_price / entry - 1) * 100
+
+        result.append({
+            "open": True,
+            "token": row["symbol"],
+            "symbol": row["symbol"],
+            "address": row["token"],
+            "entry": round(entry, 12),
+            "price": round(current_price, 12),
+            "usd": round(invested, 4),
+            "amount": round(value, 4),
+            "pnl": round(pnl, 4),
+            "pnl_pct": round(pnl_pct, 3),
+            "opened": row["opened"]
+        })
+
+    return result
+
+
+def get_snapshot(db):
     cash = float(
         db.execute(
             "SELECT cash FROM state WHERE id=1"
         ).fetchone()["cash"]
     )
 
-    rows = db.execute(
-        "SELECT * FROM positions ORDER BY opened, token"
-    ).fetchall()
+    positions = get_positions(db)
+    equity = cash + sum(p["amount"] for p in positions)
+    profit = equity - START_CASH_USD
+    roi = (profit / START_CASH_USD) * 100
 
-    equity = cash
-    result = []
-
-    for pos in rows:
-        price_data = (price_map or {}).get(pos["token"])
-        price = (
-            float(price_data["price"])
-            if price_data
-            else float(pos["entry"])
-        )
-
-        value = float(pos["usd"]) * price / float(pos["entry"])
-        pnl = value - float(pos["usd"])
-        equity += value
-
-        result.append({
-            "open": True,
-            "token": pos["symbol"],
-            "address": pos["token"],
-            "entry": round(float(pos["entry"]), 10),
-            "amount": round(value, 4),
-            "pnl": round(pnl, 4),
-            "opened": pos["opened"]
-        })
-
-    while len(result) < MAX_POSITIONS:
-        result.append({
-            "open": False,
-            "token": None,
-            "address": None,
-            "entry": 0,
-            "amount": 0,
-            "pnl": 0,
-            "opened": None
-        })
-
-    return cash, equity, result
+    return cash, equity, profit, roi, positions
 
 
 def recent_events(db):
@@ -233,25 +248,37 @@ def recent_events(db):
 
 
 async def trading_loop():
-    global running, last_error
+    global running, last_error, last_scan
 
     db = db_conn()
     session_start = time.monotonic()
+    scan_number = 0
+
+    log("Motore paper trading avviato.")
+    log("Ricerca token Solana su DexScreener.")
 
     try:
-        log("Paper trading avviato.")
-
         while running:
             if time.monotonic() - session_start >= SESSION_HOURS * 3600:
-                log("Sessione di 12 ore terminata.")
+                log("Sessione di 12 ore terminata. Posizioni conservate.")
                 running = False
                 break
 
             try:
-                pairs = await fetch_pairs()
-                prices = {p["token"]: p for p in pairs}
+                pairs, received = await fetch_pairs()
+                scan_number += 1
 
-                positions = db.execute(
+                last_scan = {
+                    "pairs_received": received,
+                    "eligible": len(pairs),
+                    "updated": now()
+                }
+
+                for pair in pairs:
+                    price_cache[pair["token"]] = pair
+
+                # Gestione delle posizioni già aperte.
+                open_rows = db.execute(
                     "SELECT * FROM positions"
                 ).fetchall()
 
@@ -261,33 +288,29 @@ async def trading_loop():
                     ).fetchone()["cash"]
                 )
 
-                # Chiusure simulate: registra la vendita prima di liberare il posto.
-                for pos in positions:
-                    p = prices.get(pos["token"])
-                    if not p:
+                for pos in open_rows:
+                    pair = price_cache.get(pos["token"])
+                    if not pair:
                         continue
 
-                    change = (
-                        p["price"] / float(pos["entry"])
-                    ) - 1
+                    entry = float(pos["entry"])
+                    current = float(pair["price"])
+                    change = current / entry - 1
 
                     if change <= -STOP_LOSS or change >= TAKE_PROFIT:
-                        pnl = float(pos["usd"]) * change
-                        cash += float(pos["usd"]) + pnl
+                        invested = float(pos["usd"])
+                        pnl = invested * change
+                        cash += invested + pnl
 
-                        db.execute("""
-                            INSERT INTO trades
-                            (time,symbol,action,price,usd,pnl,token)
-                            VALUES(?,?,?,?,?,?,?)
-                        """, (
-                            now(),
+                        record_trade(
+                            db,
                             pos["symbol"],
                             "SELL_SIMULATED",
-                            p["price"],
-                            pos["usd"],
+                            current,
+                            invested,
                             pnl,
                             pos["token"]
-                        ))
+                        )
 
                         db.execute(
                             "DELETE FROM positions WHERE token=?",
@@ -295,8 +318,8 @@ async def trading_loop():
                         )
 
                         log(
-                            f"VENDITA SIMULATA {pos['symbol']} "
-                            f"P/L ${pnl:.2f}"
+                            f"CHIUSURA SIMULATA {pos['symbol']} "
+                            f"P/L {pnl:+.2f} USD"
                         )
 
                 db.execute(
@@ -305,64 +328,64 @@ async def trading_loop():
                 )
                 db.commit()
 
-                cash, equity, positions_view = snapshot(db, prices)
-                profit = equity - START_CASH_USD
+                # Controllo obiettivo e nuove aperture.
+                cash, equity, profit, roi, active = get_snapshot(db)
 
-                history.append(round(equity, 4))
-                del history[:-100]
+                open_tokens = {
+                    p["address"] for p in active
+                }
 
-                if profit >= TARGET_PROFIT_USD:
-                    log("Soglia di profitto raggiunta. Bot fermato.")
-                    running = False
-                    break
+                if scan_number == 1 or scan_number % 6 == 0:
+                    log(
+                        f"Scansione: {received} coppie ricevute, "
+                        f"{len(pairs)} superano i filtri, "
+                        f"{len(active)}/{MAX_POSITIONS} posizioni aperte."
+                    )
 
-                open_rows = db.execute(
-                    "SELECT token FROM positions"
-                ).fetchall()
+                    if not pairs:
+                        log(
+                            "Nessun token idoneo: il bot attende "
+                            "segnali validi."
+                        )
 
-                held = {r["token"] for r in open_rows}
-                count = len(held)
-
-                # Nuove aperture simulate.
-                for p in pairs:
-                    if count >= MAX_POSITIONS or cash < POSITION_USD:
+                for pair in pairs:
+                    if len(open_tokens) >= MAX_POSITIONS:
                         break
 
-                    if p["token"] in held:
+                    if cash < POSITION_USD:
+                        break
+
+                    token = pair["token"]
+                    if token in open_tokens:
                         continue
 
                     db.execute("""
                         INSERT INTO positions
-                        (token,symbol,entry,usd,opened)
-                        VALUES(?,?,?,?,?)
+                        (token, symbol, entry, usd, opened)
+                        VALUES (?, ?, ?, ?, ?)
                     """, (
-                        p["token"],
-                        p["symbol"],
-                        p["price"],
+                        token,
+                        pair["symbol"],
+                        pair["price"],
                         POSITION_USD,
                         now()
                     ))
 
-                    db.execute("""
-                        INSERT INTO trades
-                        (time,symbol,action,price,usd,pnl,token)
-                        VALUES(?,?,?,?,?,?,?)
-                    """, (
-                        now(),
-                        p["symbol"],
+                    record_trade(
+                        db,
+                        pair["symbol"],
                         "BUY_SIMULATED",
-                        p["price"],
+                        pair["price"],
                         POSITION_USD,
                         0,
-                        p["token"]
-                    ))
+                        token
+                    )
 
                     cash -= POSITION_USD
-                    count += 1
-                    held.add(p["token"])
+                    open_tokens.add(token)
 
                     log(
-                        f"ACQUISTO SIMULATO {p['symbol']} "
+                        f"ACQUISTO SIMULATO {pair['symbol']} "
                         f"${POSITION_USD:.2f}"
                     )
 
@@ -371,18 +394,19 @@ async def trading_loop():
                     (cash,)
                 )
                 db.commit()
+
                 last_error = None
 
             except Exception as exc:
                 last_error = str(exc)[:300]
-                log(f"Errore: {last_error}")
+                log(f"ERRORE SCANSIONE: {last_error}")
 
             await asyncio.sleep(POLL_SECONDS)
 
     finally:
         db.close()
         running = False
-        log("Motore fermato.")
+        log("Motore paper trading fermato.")
 
 
 @app.get("/")
@@ -396,12 +420,9 @@ async def root():
 @app.get("/api/status")
 async def status():
     db = db_conn()
-    try:
-        # Usa i prezzi più recenti disponibili dalla cronologia del bot.
-        cash, equity, positions = snapshot(db)
 
-        profit = equity - START_CASH_USD
-        roi = profit / START_CASH_USD * 100
+    try:
+        cash, equity, profit, roi, positions = get_snapshot(db)
 
         return {
             "running": running,
@@ -411,12 +432,21 @@ async def status():
             "profit": round(profit, 4),
             "roi": round(roi, 2),
             "positions": positions,
-            "history": history,
             "events": recent_events(db),
-            "logs": logs[-30:],
+            "logs": logs[-40:],
             "last_error": last_error,
-            "wallet_connected": False
+            "scan": last_scan,
+            "wallet_connected": False,
+            "limits": {
+                "max_positions": MAX_POSITIONS,
+                "position_usd": POSITION_USD,
+                "stop_loss_pct": STOP_LOSS * 100,
+                "take_profit_pct": TAKE_PROFIT * 100,
+                "min_liquidity_usd": MIN_LIQUIDITY_USD,
+                "min_volume_1h_usd": MIN_VOLUME_1H_USD
+            }
         }
+
     finally:
         db.close()
 
@@ -443,7 +473,7 @@ async def stop():
     global running
 
     running = False
-    log("Arresto richiesto.")
+    log("Arresto richiesto dalla dashboard.")
 
     return {
         "ok": True,
