@@ -7,143 +7,201 @@
 <title>SOLANA AUTO BOT PRO</title>
 
 <style>
+:root{
+ --bg:#050a18;
+ --panel:#101a31;
+ --panel2:#0a1327;
+ --border:#263b62;
+ --text:#f4f6ff;
+ --muted:#91a5ca;
+ --pink:#ff75b9;
+ --green:#25e6a0;
+ --red:#ff536c;
+ --blue:#35baff;
+}
 *{box-sizing:border-box}
 body{
- margin:0;
- padding:18px;
+ margin:0;padding:16px;
+ background:
+ radial-gradient(ellipse at 50% 20%,#142b59 0%,transparent 55%),
+ linear-gradient(140deg,#050918,#08142b 55%,#09091c);
+ color:var(--text);
  font-family:Arial,sans-serif;
- background:#080d19;
- color:#f4f6ff;
 }
-.container{max-width:1100px;margin:auto}
-header{text-align:center;margin-bottom:22px}
-h1{font-size:25px;margin:8px 0;color:#fff}
-.subtitle{color:#8e9bb8;font-size:13px}
+.container{max-width:1180px;margin:auto}
+header{text-align:center;padding:10px 0 20px}
+h1{
+ margin:0;
+ font-size:clamp(23px,5vw,36px);
+ letter-spacing:1px;
+ text-shadow:0 0 20px #388cff;
+}
+h1 span{color:#ff83c5}
+.subtitle{
+ margin-top:8px;
+ color:#a9c5ef;
+ font-size:12px;
+ letter-spacing:3px;
+}
 .panel{
- background:#111a2b;
- border:1px solid #26334b;
- border-radius:16px;
+ background:linear-gradient(145deg,rgba(19,34,64,.96),rgba(8,17,36,.97));
+ border:1px solid var(--border);
+ border-radius:17px;
  padding:17px;
- margin-bottom:16px;
+ margin-bottom:15px;
+ box-shadow:0 12px 35px #0005,inset 0 0 25px #19366a22;
 }
-.status{
- display:flex;
+.topline{
+ display:flex;align-items:center;
  justify-content:space-between;
- align-items:center;
- gap:10px;
- flex-wrap:wrap;
+ gap:12px;flex-wrap:wrap;
 }
-.indicator{
- display:inline-flex;
- align-items:center;
- gap:7px;
- color:#aab7d0;
- font-size:13px;
-}
-.dot{
- width:9px;height:9px;border-radius:50%;
- background:#ef5350;
-}
-.dot.online{background:#35d49a;box-shadow:0 0 10px #35d49a}
+.status{display:flex;align-items:center;gap:9px;color:#c5d5f3;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;background:#ff586b}
+.dot.online{background:var(--green);box-shadow:0 0 13px var(--green)}
+.mode{font-size:12px;color:#ff9bd0;font-weight:bold}
+.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
 button{
- border:0;
- border-radius:10px;
- padding:12px 17px;
- font-weight:bold;
- cursor:pointer;
- color:#fff;
- background:#6658e8;
+ border:0;border-radius:10px;padding:12px 17px;
+ color:white;font-weight:bold;cursor:pointer;
+ background:linear-gradient(120deg,#6654ed,#387ce8);
 }
-button:disabled{opacity:.5;cursor:not-allowed}
-button.stop{background:#d94b59}
-button.wallet{background:#263b60}
-.buttons{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+button.stop{background:linear-gradient(120deg,#c83255,#ed536c)}
+button.wallet{background:#263e67}
+button:disabled{opacity:.45;cursor:not-allowed}
 .grid{
  display:grid;
- grid-template-columns:repeat(4,1fr);
- gap:12px;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:10px;
 }
 .metric{
- background:#0b1322;
- border:1px solid #25334b;
- border-radius:12px;
- padding:14px;
- min-width:0;
+ padding:14px;border:1px solid #293d62;
+ border-radius:12px;background:#071226;
 }
-.metric small{color:#8e9bb8;font-size:12px}
-.metric strong{
- display:block;
- font-size:22px;
- margin-top:8px;
- overflow-wrap:anywhere;
+.metric small{color:var(--muted);font-size:12px}
+.metric strong{display:block;font-size:23px;margin-top:8px;overflow-wrap:anywhere}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.pink{color:var(--pink)}
+h2{font-size:17px;margin:0 0 13px}
+.octopus-panel{text-align:center;overflow:hidden}
+.octopus-wrap{
+ max-width:620px;margin:auto;
+ position:relative;
 }
-.green{color:#36d49a}
-.red{color:#ff6675}
-h2{font-size:17px;margin:0 0 14px}
 #octopus{
- width:100%;
- max-width:440px;
- display:block;
- margin:0 auto;
+ width:100%;height:auto;display:block;
  overflow:visible;
+ filter:drop-shadow(0 10px 22px #0008);
 }
-.tentacle{
+.arm{
  fill:none;
- stroke:#ef82bd;
- stroke-width:12;
+ stroke:#ff78bb;
+ stroke-width:18;
  stroke-linecap:round;
+ stroke-linejoin:round;
+ filter:drop-shadow(0 0 5px #ff5ba7aa);
+ transition:stroke .35s,filter .35s,opacity .4s;
+}
+.arm.profit{stroke:var(--green);filter:drop-shadow(0 0 8px #20e9a0)}
+.arm.loss{stroke:var(--red);filter:drop-shadow(0 0 8px #ff405d)}
+.arm.neutral{stroke:#ff78bb}
+.arm.detaching{animation:detach .75s ease-in forwards}
+#octopus.moving .arm:not(.detaching){
+ animation:sway 1.8s ease-in-out infinite alternate;
  transform-box:fill-box;
- transform-origin:top center;
- transition:stroke .3s,opacity .3s;
+ transform-origin:center;
 }
-.tentacle.profit{stroke:#36d49a}
-.tentacle.loss{stroke:#ff5266}
-.tentacle.neutral{stroke:#ef82bd}
-#octopus.moving .tentacle{
- animation:wiggle 1.5s ease-in-out infinite alternate;
-}
-#octopus.moving .tentacle:nth-child(even){
- animation-duration:1.9s;
-}
-@keyframes wiggle{
- from{transform:rotate(-7deg)}
- to{transform:rotate(8deg)}
-}
-.tentacle.detaching{
- animation:detach .65s ease-in forwards!important;
+#octopus.moving .arm:nth-of-type(even){animation-duration:2.2s}
+@keyframes sway{
+ from{transform:rotate(-2deg)}
+ to{transform:rotate(2deg)}
 }
 @keyframes detach{
- 0%{opacity:1;transform:translate(0,0) rotate(0)}
- 100%{opacity:0;transform:translate(30px,65px) rotate(65deg)}
+ 0%{opacity:1;stroke-width:18;transform:translate(0,0) rotate(0)}
+ 100%{opacity:0;stroke-width:5;transform:translate(20px,30px) rotate(25deg)}
 }
-.octopus-head{fill:#f28ac4;stroke:#ffb6dc;stroke-width:3}
-.octopus-eye{fill:#172039}
-.octopus-shine{fill:#fff}
-.octopus-mouth{
- fill:none;stroke:#8b315f;stroke-width:3;stroke-linecap:round;
+.node{
+ fill:#101d39;stroke:#ff8bc6;stroke-width:3;
+ transition:fill .3s,stroke .3s;
 }
-.octopus-caption{text-align:center;color:#9eabc5;font-size:13px}
+.node.profit{stroke:var(--green);fill:#064c3d}
+.node.loss{stroke:var(--red);fill:#551a2c}
+.node.neutral{stroke:#ff8bc6}
+.node-label{
+ fill:white;font-size:13px;font-weight:bold;
+ text-anchor:middle;dominant-baseline:middle;
+}
+.head{
+ fill:url(#headGradient);
+ stroke:#ffb5dc;stroke-width:4;
+ filter:url(#headShadow);
+}
+.eye{fill:#10182c;stroke:#fff0fa;stroke-width:5}
+.iris{fill:#bd3b83}
+.pupil{fill:#050b19}
+.shine{fill:white}
+.cheek{fill:#ff9acb;opacity:.65}
+.mouth{fill:none;stroke:#92365f;stroke-width:5;stroke-linecap:round}
+.sucker{fill:#ffd0e8;stroke:#e45c9d;stroke-width:2}
+.octopus-caption{
+ color:#bad1f7;font-size:13px;margin:5px 0 0;
+}
+.legend{
+ display:flex;justify-content:center;gap:17px;flex-wrap:wrap;
+ color:#a9bbdc;font-size:11px;margin-top:13px;
+}
+.legend span{display:flex;align-items:center;gap:6px}
+.key{width:9px;height:9px;border-radius:50%}
+.key.p{background:var(--pink)}
+.key.g{background:var(--green)}
+.key.r{background:var(--red)}
+.slots{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:9px;
+}
+.slot{
+ display:flex;align-items:center;gap:10px;
+ padding:11px;background:#071226;
+ border:1px solid #273c60;border-radius:11px;
+ min-width:0;
+}
+.slot-number{
+ display:flex;align-items:center;justify-content:center;
+ flex:0 0 30px;height:30px;border-radius:50%;
+ background:#263c62;color:#fff;font-size:12px;font-weight:bold;
+}
+.slot-number.profit{background:#07553e;color:#a6ffe0}
+.slot-number.loss{background:#641e31;color:#ffd2da}
+.slot-info{min-width:0;flex:1}
+.slot-info strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.slot-info small{color:var(--muted);font-size:11px}
+.slot-pnl{font-size:12px;font-weight:bold;text-align:right}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{
  text-align:left;padding:11px 8px;
- border-bottom:1px solid #26334b;
- white-space:nowrap;
+ border-bottom:1px solid #273954;white-space:nowrap;
 }
-th{color:#8e9bb8;font-weight:normal}
+th{color:#91a5ca;font-weight:normal}
 .logs{
- max-height:190px;
- overflow:auto;
- color:#aab7d0;
- font-size:12px;
- line-height:1.7;
+ max-height:220px;overflow:auto;
+ color:#b5c7e8;font-size:11px;line-height:1.6;
+ overflow-wrap:anywhere;
 }
-.logline{border-bottom:1px solid #202c41;padding:5px 0}
-.note{font-size:11px;color:#7f8da9;line-height:1.5}
-.error{color:#ff7180}
+.logline{padding:5px 0;border-bottom:1px solid #20314d}
+.note{font-size:11px;color:#8398bd;line-height:1.6}
+.error{color:#ff7c91}
+.scan{
+ color:#a8c6ed;font-size:12px;line-height:1.7;margin-top:12px;
+}
+footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
 @media(max-width:700px){
- .grid{grid-template-columns:repeat(2,1fr)}
- body{padding:12px}
+ body{padding:10px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .slots{grid-template-columns:1fr}
+ .metric strong{font-size:20px}
 }
 </style>
 </head>
@@ -152,139 +210,189 @@ th{color:#8e9bb8;font-weight:normal}
 <div class="container">
 
 <header>
- <h1>🐙 SOLANA AUTO BOT PRO</h1>
- <div class="subtitle">AUTOMATED TRADING DASHBOARD · PAPER TRADING</div>
+ <h1>🐙 SOLANA <span>AUTO BOT PRO</span></h1>
+ <div class="subtitle">IMPARA · CREA · EVOLVI</div>
 </header>
 
 <section class="panel">
- <div class="status">
-  <div class="indicator">
+ <div class="topline">
+  <div class="status">
    <span id="statusDot" class="dot"></span>
-   <span id="statusText">Connessione al bot...</span>
+   <strong id="statusText">Connessione al motore...</strong>
   </div>
-  <div class="indicator">Modalità: <strong style="color:#f2a6d0">PAPER TRADING</strong></div>
+  <div class="mode">PAPER TRADING · 10 POSIZIONI</div>
  </div>
 
  <div class="buttons">
   <button id="startBtn" onclick="startBot()">▶ AVVIA BOT</button>
   <button id="stopBtn" class="stop" onclick="stopBot()">■ FERMA BOT</button>
-  <button class="wallet" onclick="connectWallet()">◎ COLLEGA WALLET</button>
+  <button class="wallet" onclick="connectWallet()">◎ COLLEGA PHANTOM</button>
  </div>
- <div id="walletStatus" class="note" style="margin-top:12px">Wallet non collegato</div>
+ <div id="walletStatus" class="note" style="margin-top:10px">
+  Wallet non collegato. La simulazione non utilizza il wallet.
+ </div>
 </section>
 
 <section class="panel">
  <div class="grid">
-  <div class="metric">
-   <small>Capitale</small>
-   <strong id="cash">$50.00</strong>
-  </div>
-  <div class="metric">
-   <small>Valore totale</small>
-   <strong id="equity">$50.00</strong>
-  </div>
-  <div class="metric">
-   <small>Profitto / Perdita</small>
-   <strong id="profit">$0.00</strong>
-  </div>
-  <div class="metric">
-   <small>ROI</small>
-   <strong id="roi">0.00%</strong>
-  </div>
+  <div class="metric"><small>Capitale disponibile</small><strong id="cash">$50.00</strong></div>
+  <div class="metric"><small>Valore totale</small><strong id="equity">$50.00</strong></div>
+  <div class="metric"><small>Profitto / Perdita</small><strong id="profit">$0.00</strong></div>
+  <div class="metric"><small>ROI</small><strong id="roi">0.00%</strong></div>
  </div>
 </section>
 
-<section class="panel">
- <h2>Il tuo polipo operativo</h2>
+<section class="panel octopus-panel">
+ <h2>Il polipo trader · 10 tentacoli operativi</h2>
 
- <svg id="octopus" viewBox="0 0 420 340" role="img" aria-label="Polipo animato con dieci tentacoli">
-  <g id="tentacles">
-   <path class="tentacle" data-slot="0" d="M155 205 C125 225 90 220 70 260"/>
-   <path class="tentacle" data-slot="1" d="M165 210 C145 250 130 275 120 310"/>
-   <path class="tentacle" data-slot="2" d="M175 215 C165 250 175 275 170 315"/>
-   <path class="tentacle" data-slot="3" d="M185 215 C195 250 205 280 215 315"/>
-   <path class="tentacle" data-slot="4" d="M195 210 C225 240 245 260 260 300"/>
-   <path class="tentacle" data-slot="5" d="M205 205 C245 225 280 230 310 265"/>
-   <path class="tentacle" data-slot="6" d="M215 195 C260 205 300 200 345 225"/>
-   <path class="tentacle" data-slot="7" d="M145 190 C110 190 85 175 55 195"/>
-   <path class="tentacle" data-slot="8" d="M225 185 C260 175 295 165 335 180"/>
-   <path class="tentacle" data-slot="9" d="M210 215 C225 260 230 285 235 325"/>
+ <div class="octopus-wrap">
+ <svg id="octopus" viewBox="0 0 500 455" role="img"
+      aria-label="Polipo rosa con dieci tentacoli collegati alle posizioni del bot">
+  <defs>
+   <radialGradient id="headGradient" cx="35%" cy="25%" r="80%">
+    <stop offset="0%" stop-color="#ffd1ec"/>
+    <stop offset="35%" stop-color="#ff91c9"/>
+    <stop offset="75%" stop-color="#ed559f"/>
+    <stop offset="100%" stop-color="#a92c71"/>
+   </radialGradient>
+   <linearGradient id="armGradient" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="#ffc0e2"/>
+    <stop offset="50%" stop-color="#ff79ba"/>
+    <stop offset="100%" stop-color="#c63e87"/>
+   </linearGradient>
+   <filter id="headShadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="5" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+   </filter>
+  </defs>
+
+  <!-- Dieci tentacoli: ogni numero corrisponde allo slot della posizione -->
+  <g id="arms">
+   <path id="arm0" class="arm neutral" d="M190 245 C145 210 110 150 62 91"/>
+   <path id="arm1" class="arm neutral" d="M205 250 C180 180 170 110 185 48"/>
+   <path id="arm2" class="arm neutral" d="M225 250 C220 165 245 105 290 47"/>
+   <path id="arm3" class="arm neutral" d="M250 255 C290 185 350 140 430 100"/>
+   <path id="arm4" class="arm neutral" d="M275 260 C350 220 405 215 468 230"/>
+   <path id="arm5" class="arm neutral" d="M285 280 C360 285 415 330 440 380"/>
+   <path id="arm6" class="arm neutral" d="M270 300 C320 355 330 395 310 430"/>
+   <path id="arm7" class="arm neutral" d="M235 310 C230 365 205 405 175 430"/>
+   <path id="arm8" class="arm neutral" d="M210 300 C155 350 105 385 65 370"/>
+   <path id="arm9" class="arm neutral" d="M185 275 C120 280 65 255 30 225"/>
   </g>
 
-  <ellipse class="octopus-head" cx="190" cy="145" rx="76" ry="78"/>
-  <ellipse class="octopus-eye" cx="163" cy="145" rx="10" ry="14"/>
-  <ellipse class="octopus-eye" cx="213" cy="145" rx="10" ry="14"/>
-  <circle class="octopus-shine" cx="166" cy="140" r="3"/>
-  <circle class="octopus-shine" cx="216" cy="140" r="3"/>
-  <path class="octopus-mouth" d="M176 170 Q190 183 204 170"/>
-  <ellipse cx="145" cy="165" rx="10" ry="5" fill="#ffb1d6" opacity=".8"/>
-  <ellipse cx="235" cy="165" rx="10" ry="5" fill="#ffb1d6" opacity=".8"/>
+  <!-- Ventose decorative lungo i tentacoli -->
+  <g opacity=".85">
+   <circle class="sucker" cx="125" cy="170" r="5"/>
+   <circle class="sucker" cx="100" cy="137" r="5"/>
+   <circle class="sucker" cx="177" cy="155" r="5"/>
+   <circle class="sucker" cx="181" cy="112" r="5"/>
+   <circle class="sucker" cx="235" cy="155" r="5"/>
+   <circle class="sucker" cx="260" cy="105" r="5"/>
+   <circle class="sucker" cx="330" cy="175" r="5"/>
+   <circle class="sucker" cx="375" cy="140" r="5"/>
+   <circle class="sucker" cx="365" cy="230" r="5"/>
+   <circle class="sucker" cx="420" cy="230" r="5"/>
+   <circle class="sucker" cx="370" cy="305" r="5"/>
+   <circle class="sucker" cx="405" cy="345" r="5"/>
+   <circle class="sucker" cx="300" cy="355" r="5"/>
+   <circle class="sucker" cx="315" cy="400" r="5"/>
+   <circle class="sucker" cx="215" cy="365" r="5"/>
+   <circle class="sucker" cx="190" cy="405" r="5"/>
+   <circle class="sucker" cx="130" cy="330" r="5"/>
+   <circle class="sucker" cx="90" cy="360" r="5"/>
+   <circle class="sucker" cx="110" cy="275" r="5"/>
+   <circle class="sucker" cx="65" cy="235" r="5"/>
+  </g>
+
+  <!-- Testa e volto -->
+  <ellipse class="head" cx="245" cy="218" rx="91" ry="104"/>
+  <ellipse class="eye" cx="211" cy="211" rx="27" ry="34"/>
+  <ellipse class="eye" cx="278" cy="211" rx="27" ry="34"/>
+  <ellipse class="iris" cx="215" cy="214" rx="17" ry="23"/>
+  <ellipse class="iris" cx="282" cy="214" rx="17" ry="23"/>
+  <ellipse class="pupil" cx="217" cy="215" rx="10" ry="16"/>
+  <ellipse class="pupil" cx="284" cy="215" rx="10" ry="16"/>
+  <circle class="shine" cx="222" cy="203" r="7"/>
+  <circle class="shine" cx="289" cy="203" r="7"/>
+  <circle class="shine" cx="211" cy="222" r="3"/>
+  <circle class="shine" cx="278" cy="222" r="3"/>
+  <ellipse class="cheek" cx="184" cy="253" rx="16" ry="8"/>
+  <ellipse class="cheek" cx="306" cy="253" rx="16" ry="8"/>
+  <path class="mouth" d="M225 265 Q245 285 267 264"/>
+  <path d="M185 174 Q210 145 230 170" fill="none" stroke="#a83c77" stroke-width="7" stroke-linecap="round"/>
+  <path d="M260 170 Q283 145 306 175" fill="none" stroke="#a83c77" stroke-width="7" stroke-linecap="round"/>
+
+  <!-- Indicatori numerati alle estremità dei dieci tentacoli -->
+  <g id="nodes">
+   <g><circle id="node0" class="node neutral" cx="62" cy="91" r="14"/><text id="nodeLabel0" class="node-label" x="62" y="91">1</text></g>
+   <g><circle id="node1" class="node neutral" cx="185" cy="48" r="14"/><text id="nodeLabel1" class="node-label" x="185" y="48">2</text></g>
+   <g><circle id="node2" class="node neutral" cx="290" cy="47" r="14"/><text id="nodeLabel2" class="node-label" x="290" y="47">3</text></g>
+   <g><circle id="node3" class="node neutral" cx="430" cy="100" r="14"/><text id="nodeLabel3" class="node-label" x="430" y="100">4</text></g>
+   <g><circle id="node4" class="node neutral" cx="468" cy="230" r="14"/><text id="nodeLabel4" class="node-label" x="468" y="230">5</text></g>
+   <g><circle id="node5" class="node neutral" cx="440" cy="380" r="14"/><text id="nodeLabel5" class="node-label" x="440" y="380">6</text></g>
+   <g><circle id="node6" class="node neutral" cx="310" cy="430" r="14"/><text id="nodeLabel6" class="node-label" x="310" y="430">7</text></g>
+   <g><circle id="node7" class="node neutral" cx="175" cy="430" r="14"/><text id="nodeLabel7" class="node-label" x="175" y="430">8</text></g>
+   <g><circle id="node8" class="node neutral" cx="65" cy="370" r="14"/><text id="nodeLabel8" class="node-label" x="65" y="370">9</text></g>
+   <g><circle id="node9" class="node neutral" cx="30" cy="225" r="14"/><text id="nodeLabel9" class="node-label" x="30" y="225">10</text></g>
+  </g>
  </svg>
-
- <div class="octopus-caption" id="octopusCaption">In attesa di avvio...</div>
- <p class="note">I tentacoli rappresentano le posizioni simulate. Verde: profitto. Rosso: perdita. Il distacco avviene quando il backend registra una chiusura.</p>
-</section>
-
-<section class="panel">
- <h2>Posizioni aperte</h2>
- <div class="table-wrap">
-  <table>
-   <thead>
-    <tr>
-     <th>Token</th>
-     <th>Ingresso</th>
-     <th>Valore</th>
-     <th>P/L</th>
-    </tr>
-   </thead>
-   <tbody id="positionsBody">
-    <tr><td colspan="4">Nessuna posizione aperta</td></tr>
-   </tbody>
-  </table>
  </div>
+
+ <div class="octopus-caption" id="octopusCaption">
+  In attesa dei segnali del motore...
+ </div>
+ <div class="legend">
+  <span><i class="key p"></i> Libero</span>
+  <span><i class="key g"></i> Profitto</span>
+  <span><i class="key r"></i> Perdita</span>
+ </div>
+ <p class="note">
+  Ogni tentacolo è associato a una posizione simulata. I colori derivano dal P/L
+  restituito dal motore, non da animazioni casuali.
+ </p>
 </section>
 
 <section class="panel">
- <h2>Ultime operazioni</h2>
+ <h2>Le 10 postazioni di trading</h2>
+ <div id="slots" class="slots"></div>
+</section>
+
+<section class="panel">
+ <h2>Ultime operazioni registrate</h2>
  <div class="table-wrap">
   <table>
-   <thead>
-    <tr>
-     <th>Ora</th>
-     <th>Token</th>
-     <th>Operazione</th>
-     <th>Importo</th>
-    </tr>
-   </thead>
+   <thead><tr><th>Ora</th><th>Token</th><th>Azione</th><th>Importo</th><th>P/L</th></tr></thead>
    <tbody id="historyBody">
-    <tr><td colspan="4">Nessuna operazione</td></tr>
+    <tr><td colspan="5">Nessuna operazione registrata</td></tr>
    </tbody>
   </table>
  </div>
 </section>
 
 <section class="panel">
- <h2>Registro attività</h2>
+ <h2>Scansione del mercato</h2>
+ <div id="scan" class="scan">In attesa della prima scansione.</div>
+</section>
+
+<section class="panel">
+ <h2>Registro attività del bot</h2>
  <div id="logs" class="logs">In attesa dei dati...</div>
  <div id="error" class="note error" style="margin-top:10px"></div>
 </section>
 
-<footer class="note" style="text-align:center;padding:10px">
- SOLANA AUTO BOT PRO · Simulazione paper trading.<br>
- Nessuna transazione reale viene eseguita da questa dashboard.
+<footer>
+ SOLANA AUTO BOT PRO · PAPER TRADING · SIMULAZIONE, NON TRANSAZIONI REALI
 </footer>
-
 </div>
 
 <script>
 const API_URL = "https://solana-auto-bot-pro.onrender.com";
 
-let previousEventId = null;
-let knownEvents = new Set();
-let tokenSlots = {};
 let slotTokens = Array(10).fill(null);
-let refreshBusy = false;
+let knownEvents = new Set();
 let firstLoad = true;
+let refreshBusy = false;
+let currentPositions = [];
 
 const $ = id => document.getElementById(id);
 
@@ -299,56 +407,62 @@ function safe(value){
  }[c]));
 }
 
-function tokenKey(p){
- return String(p.address || p.token || p.symbol || "UNKNOWN");
+function keyOf(p){
+ return String(p.address || p.token || p.symbol || "");
 }
 
-function getFreeSlot(){
- return slotTokens.findIndex(x => x === null);
+function findSlot(key){
+ return slotTokens.indexOf(key);
 }
 
 function assignSlot(key){
- if(tokenSlots[key] !== undefined) return tokenSlots[key];
- const slot = getFreeSlot();
- if(slot < 0) return -1;
- tokenSlots[key] = slot;
- slotTokens[slot] = key;
- return slot;
+ if(!key) return -1;
+ const existing = findSlot(key);
+ if(existing >= 0) return existing;
+
+ const free = slotTokens.indexOf(null);
+ if(free < 0) return -1;
+
+ slotTokens[free] = key;
+ return free;
 }
 
-function releaseSlot(key, animate=true){
- const slot = tokenSlots[key];
- if(slot === undefined) return;
+function releaseSlot(key, animate){
+ const slot = findSlot(key);
+ if(slot < 0) return;
 
- const path = document.querySelector('.tentacle[data-slot="'+slot+'"]');
- if(path && animate){
-  path.classList.add("detaching");
+ const arm = $("arm" + slot);
+ const node = $("node" + slot);
+
+ if(animate){
+  arm.classList.remove("profit","loss","neutral");
+  arm.classList.add("detaching");
   setTimeout(()=>{
-   path.classList.remove("detaching","profit","loss");
-   path.classList.add("neutral");
-  },700);
- } else if(path){
-  path.classList.remove("profit","loss","detaching");
-  path.classList.add("neutral");
+   arm.classList.remove("detaching","profit","loss");
+   arm.classList.add("neutral");
+   node.classList.remove("profit","loss");
+   node.classList.add("neutral");
+  },800);
+ }else{
+  arm.classList.remove("detaching","profit","loss");
+  arm.classList.add("neutral");
+  node.classList.remove("profit","loss");
+  node.classList.add("neutral");
  }
 
- delete tokenSlots[key];
  slotTokens[slot] = null;
+ $("nodeLabel" + slot).textContent = String(slot + 1);
 }
 
 function processEvents(events){
  if(!Array.isArray(events)) return;
 
- const sorted = [...events].sort((a,b)=>
-  Number(a.id || 0) - Number(b.id || 0)
- );
+ const sorted = [...events].sort((a,b)=>Number(a.id)-Number(b.id));
 
  if(firstLoad){
   sorted.forEach(e=>{
    if(e.id !== undefined) knownEvents.add(String(e.id));
   });
-  const ids = sorted.map(e=>Number(e.id || 0));
-  previousEventId = ids.length ? Math.max(...ids) : 0;
   firstLoad = false;
   return;
  }
@@ -359,113 +473,141 @@ function processEvents(events){
   knownEvents.add(id);
 
   const action = String(event.action || "").toUpperCase();
-  const key = String(event.token || event.address || event.symbol || "");
+  const token = String(event.token || "");
 
   if(action.includes("BUY")){
-   if(key) assignSlot(key);
-  }
-
-  if(action.includes("SELL")){
-   if(key) releaseSlot(key,true);
+   assignSlot(token);
+  }else if(action.includes("SELL")){
+   releaseSlot(token,true);
   }
  }
 
- if(knownEvents.size > 300){
-  knownEvents = new Set([...knownEvents].slice(-150));
+ if(knownEvents.size > 500){
+  knownEvents = new Set([...knownEvents].slice(-250));
  }
 }
 
-function updateTentacles(positions, running){
- const octopus = $("octopus");
- octopus.classList.toggle("moving", Boolean(running));
+function syncPositions(positions, running){
+ currentPositions = Array.isArray(positions) ? positions : [];
+ const activeKeys = new Set();
 
- const active = new Set();
-
- (positions || []).forEach(p=>{
-  const key = tokenKey(p);
-  const slot = assignSlot(key);
-  if(slot < 0) return;
-
-  active.add(key);
-  const path = document.querySelector('.tentacle[data-slot="'+slot+'"]');
-  if(!path) return;
-
-  path.classList.remove("detaching","profit","loss","neutral");
-
-  const pnl = Number(p.pnl || 0);
-  path.classList.add(pnl > 0 ? "profit" : pnl < 0 ? "loss" : "neutral");
+ currentPositions.forEach(p=>{
+  const key = keyOf(p);
+  if(!key) return;
+  activeKeys.add(key);
+  assignSlot(key);
  });
 
- // Libera solo gli slot non più presenti quando il backend
- // ha restituito una lista posizioni completa.
- Object.keys(tokenSlots).forEach(key=>{
-  if(!active.has(key)) releaseSlot(key,false);
+ // Se una posizione non compare più nel dato ufficiale,
+ // libera il suo slot senza inventare un evento di vendita.
+ slotTokens.forEach(key=>{
+  if(key && !activeKeys.has(key)){
+   releaseSlot(key,false);
+  }
  });
 
+ for(let i=0;i<10;i++){
+  const key = slotTokens[i];
+  const position = currentPositions.find(p=>keyOf(p)===key);
+  const arm = $("arm"+i);
+  const node = $("node"+i);
+  const label = $("nodeLabel"+i);
+
+  arm.classList.remove("detaching","profit","loss","neutral");
+  node.classList.remove("profit","loss","neutral");
+
+  if(!position){
+   arm.classList.add("neutral");
+   node.classList.add("neutral");
+   label.textContent = String(i+1);
+   continue;
+  }
+
+  const pnl = Number(position.pnl || 0);
+  const color = pnl > 0 ? "profit" : pnl < 0 ? "loss" : "neutral";
+
+  arm.classList.add(color);
+  node.classList.add(color);
+  label.textContent = String(i+1);
+ }
+
+ $("octopus").classList.toggle("moving",Boolean(running));
  $("octopusCaption").textContent = running
-  ? "Bot attivo · Tentacoli in movimento"
-  : "Bot fermo · In attesa di avvio";
+  ? currentPositions.length + " posizioni collegate · motore attivo"
+  : currentPositions.length + " posizioni aperte · motore fermo";
 }
 
-function renderPositions(positions){
- const body = $("positionsBody");
+function renderSlots(){
+ const box = $("slots");
+ const html = [];
 
- if(!Array.isArray(positions) || positions.length === 0){
-  body.innerHTML = '<tr><td colspan="4">Nessuna posizione aperta</td></tr>';
-  return;
+ for(let i=0;i<10;i++){
+  const key = slotTokens[i];
+  const p = currentPositions.find(x=>keyOf(x)===key);
+  const pnl = p ? Number(p.pnl || 0) : 0;
+  const color = !p ? "" : pnl > 0 ? "profit" : pnl < 0 ? "loss" : "";
+  const title = p ? (p.symbol || p.token || "Token") : "Postazione libera";
+  const detail = p
+   ? "Ingresso " + money(p.entry) + " · Valore " + money(p.amount)
+   : "In attesa di un acquisto valido";
+
+  html.push(`
+   <div class="slot">
+    <div class="slot-number ${color}">${String(i+1).padStart(2,"0")}</div>
+    <div class="slot-info">
+     <strong>${safe(title)}</strong>
+     <small>${safe(detail)}</small>
+    </div>
+    <div class="slot-pnl ${color}">
+     ${p ? (pnl>=0?"+":"") + money(pnl) : "—"}
+    </div>
+   </div>
+  `);
  }
 
- body.innerHTML = positions.map(p=>{
-  const pnl = Number(p.pnl || 0);
-  const cls = pnl > 0 ? "green" : pnl < 0 ? "red" : "";
-  return `<tr>
-   <td>${safe(p.symbol || p.token || p.address || "Token")}</td>
-   <td>${money(p.entry)}</td>
-   <td>${money(p.amount ?? p.usd)}</td>
-   <td class="${cls}">${pnl >= 0 ? "+" : ""}${money(pnl)}</td>
-  </tr>`;
- }).join("");
+ box.innerHTML = html.join("");
 }
 
 function renderHistory(events){
  const body = $("historyBody");
- if(!Array.isArray(events) || events.length === 0){
-  body.innerHTML = '<tr><td colspan="4">Nessuna operazione</td></tr>';
+ if(!Array.isArray(events) || !events.length){
+  body.innerHTML = '<tr><td colspan="5">Nessuna operazione registrata</td></tr>';
   return;
  }
 
- body.innerHTML = [...events].reverse().slice(0,20).map(e=>{
+ body.innerHTML = [...events].reverse().slice(0,25).map(e=>{
   const action = String(e.action || "");
   const buy = action.toUpperCase().includes("BUY");
-  const time = e.time || e.timestamp || "";
-  const date = time ? new Date(time).toLocaleTimeString("it-IT") : "--";
+  const pnl = Number(e.pnl || 0);
+  const time = e.time ? new Date(e.time).toLocaleTimeString("it-IT") : "--";
   return `<tr>
-   <td>${safe(date)}</td>
+   <td>${safe(time)}</td>
    <td>${safe(e.symbol || e.token || "Token")}</td>
-   <td class="${buy ? "green" : "red"}">${safe(action)}</td>
+   <td class="${buy?"green":"red"}">${safe(action)}</td>
    <td>${money(e.usd)}</td>
+   <td class="${pnl>0?"green":pnl<0?"red":""}">${buy?"—":(pnl>=0?"+":"")+money(pnl)}</td>
   </tr>`;
  }).join("");
 }
 
 function renderLogs(logs){
  const box = $("logs");
- if(!Array.isArray(logs) || logs.length === 0){
-  box.textContent = "Nessun nuovo log.";
+ if(!Array.isArray(logs) || !logs.length){
+  box.textContent = "Nessun log disponibile.";
   return;
  }
- box.innerHTML = [...logs].reverse().slice(0,35)
-  .map(x=>`<div class="logline">${safe(
-   typeof x === "string" ? x : JSON.stringify(x)
-  )}</div>`).join("");
+
+ box.innerHTML = [...logs].reverse().slice(0,40).map(line=>
+  `<div class="logline">${safe(line)}</div>`
+ ).join("");
 }
 
-async function api(path, method="GET"){
- const response = await fetch(API_URL + path,{
+async function api(path,method="GET"){
+ const response = await fetch(API_URL+path,{
   method,
   headers:{"Content-Type":"application/json"}
  });
- if(!response.ok) throw new Error("Errore API: HTTP " + response.status);
+ if(!response.ok) throw new Error("Errore API HTTP "+response.status);
  return response.json();
 }
 
@@ -475,37 +617,50 @@ async function refresh(){
 
  try{
   const data = await api("/api/status");
-
   const running = Boolean(data.running);
+
   $("statusDot").classList.toggle("online",running);
   $("statusText").textContent = running ? "BOT ATTIVO" : "BOT FERMO";
-
   $("startBtn").disabled = running;
   $("stopBtn").disabled = !running;
 
   $("cash").textContent = money(data.cash);
   $("equity").textContent = money(data.equity);
-  $("profit").textContent = (Number(data.profit || 0) >= 0 ? "+" : "") + money(data.profit);
-  $("profit").className = Number(data.profit || 0) >= 0 ? "green" : "red";
-  $("roi").textContent = Number(data.roi || 0).toFixed(2) + "%";
-  $("roi").className = Number(data.roi || 0) >= 0 ? "green" : "red";
+
+  const profit = Number(data.profit || 0);
+  const roi = Number(data.roi || 0);
+
+  $("profit").textContent = (profit>=0?"+":"")+money(profit);
+  $("profit").className = profit>=0 ? "green" : "red";
+  $("roi").textContent = (roi>=0?"+":"")+roi.toFixed(2)+"%";
+  $("roi").className = roi>=0 ? "green" : "red";
 
   const positions = Array.isArray(data.positions) ? data.positions : [];
-  updateTentacles(positions,running);
-  renderPositions(positions);
 
+  // Gli eventi vengono elaborati prima della sincronizzazione
+  // con le posizioni attualmente aperte.
   processEvents(data.events || []);
+  syncPositions(positions,running);
+  renderSlots();
   renderHistory(data.events || []);
   renderLogs(data.logs || []);
 
+  const scan = data.scan || {};
+  $("scan").innerHTML =
+   "Coppie ricevute: <strong>"+safe(scan.pairs_received ?? "—")+
+   "</strong><br>Token che superano i filtri: <strong>"+
+   safe(scan.eligible ?? "—")+"</strong><br>Posizioni aperte: <strong>"+
+   positions.length+"/10</strong><br>Ultima scansione: "+
+   safe(scan.updated || "in attesa");
+
   $("error").textContent = data.last_error
-   ? "Errore bot: " + data.last_error : "";
+   ? "Errore motore: "+data.last_error : "";
 
  }catch(err){
   $("statusDot").classList.remove("online");
   $("statusText").textContent = "API non disponibile";
-  $("error").textContent = err.message +
-   " · Il servizio potrebbe essere in avvio o in sospensione.";
+  $("error").textContent = err.message+
+   ". Il servizio potrebbe essere in avvio o sospensione.";
  }finally{
   refreshBusy = false;
  }
@@ -517,7 +672,7 @@ async function startBot(){
   await api("/api/start","POST");
   await refresh();
  }catch(err){
-  $("error").textContent = "Avvio non riuscito: " + err.message;
+  $("error").textContent = "Avvio non riuscito: "+err.message;
   $("startBtn").disabled = false;
  }
 }
@@ -528,7 +683,7 @@ async function stopBot(){
   await api("/api/stop","POST");
   await refresh();
  }catch(err){
-  $("error").textContent = "Arresto non riuscito: " + err.message;
+  $("error").textContent = "Arresto non riuscito: "+err.message;
   $("stopBtn").disabled = false;
  }
 }
@@ -537,21 +692,27 @@ async function connectWallet(){
  const status = $("walletStatus");
 
  if(!window.solana || !window.solana.isPhantom){
-  status.textContent = "Phantom non rilevato. Apri questa pagina nel browser Phantom o installa Phantom.";
+  status.textContent =
+   "Phantom non rilevato. Apri la dashboard dal browser Phantom.";
   return;
  }
 
  try{
   const result = await window.solana.connect();
   const address = result.publicKey.toString();
-  status.textContent = "Wallet rilevato: " +
-   address.slice(0,5) + "..." + address.slice(-5) +
-   " · Solo lettura indirizzo.";
+  status.textContent = "Indirizzo rilevato: "+
+   address.slice(0,6)+"..."+address.slice(-5)+
+   " · Solo lettura, nessuna transazione.";
  }catch(err){
-  status.textContent = "Connessione wallet annullata o non riuscita.";
+  status.textContent = "Connessione annullata o non riuscita.";
  }
 }
 
+for(let i=0;i<10;i++){
+ $("slots").innerHTML += "";
+}
+
+renderSlots();
 refresh();
 setInterval(refresh,5000);
 </script>
