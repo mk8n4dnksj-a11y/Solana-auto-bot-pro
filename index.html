@@ -1,413 +1,161 @@
 
-
 <!DOCTYPE html>
-
 <html lang="it">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width, initial-scale=1">
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SOLANA AUTO BOT PRO</title>
-
 <style>
-
 *{box-sizing:border-box}
-
-body{
-
- margin:0;padding:20px;
-
- font-family:Arial,sans-serif;
-
- background:#fff;color:#202538;
-
-}
-
-header{text-align:center;margin-bottom:20px}
-
-h1{font-size:25px;margin:5px;color:#242b42}
-
-header p{color:#7d8495;font-size:12px;letter-spacing:2px}
-
-.container{max-width:900px;margin:auto}
-
-.mascot{
-
- text-align:center;
-
- background:#fff;
-
- border:1px solid #eee;
-
- border-radius:22px;
-
- padding:15px;
-
-}
-
-.octopus{
-
- width:100%;max-width:360px;
-
- animation:float 3s ease-in-out infinite;
-
- filter:drop-shadow(0 12px 12px #e9b5c8);
-
-}
-
-@keyframes float{
-
- 0%,100%{transform:translateY(0) rotate(-1deg)}
-
- 50%{transform:translateY(-12px) rotate(1deg)}
-
-}
-
-.subtitle{font-size:13px;color:#888}
-
-.stats{
-
- display:grid;
-
- grid-template-columns:repeat(2,1fr);
-
- gap:10px;margin:18px 0;
-
-}
-
-.stat{
-
- background:#f7f8fb;border:1px solid #e8eaf0;
-
- border-radius:15px;padding:15px;text-align:center;
-
-}
-
-.stat span{display:block;color:#777;font-size:12px}
-
-.stat strong{display:block;font-size:22px;margin-top:8px}
-
-h2{font-size:18px;margin:25px 0 12px}
-
-.positions{
-
- display:grid;
-
- grid-template-columns:repeat(2,minmax(0,1fr));
-
- gap:12px;
-
-}
-
-.position{
-
- border:1px solid #e5e7ee;
-
- border-radius:16px;padding:14px;
-
- background:#fff;
-
- box-shadow:0 4px 14px #00000008;
-
-}
-
-.position h3{margin:0 0 8px;font-size:15px}
-
-.status{font-size:12px;color:#888;margin:8px 0 13px}
-
-.actions{display:flex;gap:8px}
-
-button{
-
- border:0;border-radius:9px;padding:11px 8px;
-
- font-weight:bold;color:white;flex:1;
-
- cursor:pointer;
-
-}
-
-.buy{background:#16a765}
-
-.sell{background:#e34b58}
-
-button:active{transform:scale(.97)}
-
-.log{
-
- background:#f7f8fb;border-radius:14px;
-
- padding:13px;font-size:12px;
-
- min-height:60px;color:#596174;
-
-}
-
-.notice{
-
- margin-top:18px;padding:12px;
-
- background:#fff8e9;border:1px solid #f3dfb2;
-
- border-radius:12px;font-size:12px;color:#765c25;
-
-}
-
-footer{text-align:center;color:#aaa;font-size:11px;margin:25px 0}
-
-@media(max-width:420px){
-
- body{padding:12px}
-
- .positions{gap:8px}
-
- .position{padding:10px}
-
- button{font-size:11px}
-
-}
-
+body{margin:0;background:#090d19;color:#edf2ff;font-family:Arial,sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:21px;margin:5px 0}
+.sub,.muted{color:#8792aa;font-size:12px}
+.pill{background:#29223f;color:#c9a7ff;border:1px solid #554078;padding:8px 12px;border-radius:20px;font-size:11px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
+.card{background:#121a2b;border:1px solid #253149;border-radius:15px;padding:14px;min-width:0}
+.card small{color:#8e9bb5;font-size:11px}
+.value{font-size:23px;font-weight:bold;margin-top:9px;overflow-wrap:anywhere}
+.green{color:#42d99a}.red{color:#ff7182}.purple{color:#c39bff}
+.main{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.mascot{text-align:center;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.octopus{width:190px;max-width:70%;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 8px 22px #d84c9a66)}
+@keyframes float{50%{transform:translateY(-9px) rotate(2deg)}}
+.chart{width:100%;height:190px;display:block}
+.positions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pos{background:#0d1423;border:1px solid #28344b;border-radius:12px;padding:12px}
+.pos h3{font-size:13px;margin:0 0 8px}
+.pos p{font-size:11px;color:#8f9bb2;margin:5px 0}
+.tag{font-size:10px;padding:5px 8px;border-radius:20px;background:#202b40;display:inline-block}
+.actions{display:flex;gap:8px;margin-top:12px}
+button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;background:#7650c9;color:white}
+button.stop{background:#a83c50}
+button:disabled{opacity:.45}
+.log{font-size:12px;line-height:1.8;max-height:180px;overflow:auto;color:#b9c4d8}
+.notice{margin-top:14px;border:1px solid #67502c;background:#211b13;color:#e5c78b;padding:12px;border-radius:12px;font-size:12px;line-height:1.5}
+.section{margin-top:16px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.value{font-size:20px}}
+@media(max-width:390px){body{padding:10px}.positions{grid-template-columns:1fr}}
 </style>
-
 </head>
-
 <body>
-
-<div class="container">
-
+<div class="wrap">
 <header>
-
- <h1>🐙 SOLANA AUTO BOT PRO</h1>
-
- <p>PAPER TRADING DASHBOARD</p>
-
+ <div>
+  <h1>🐙 SOLANA AUTO BOT PRO</h1>
+  <div class="sub">AUTOMATED TRADING TERMINAL · SOLANA</div>
+ </div>
+ <div class="pill" id="connection">● MOTORE NON COLLEGATO</div>
 </header>
 
-<section class="mascot">
-
- <img class="octopus"
-
- src="59CAAB82-B3F2-4F35-A604-AAC8BF738BC3.jpeg"
-
- alt="Mascotte polipo rosa corallo">
-
- <div class="subtitle">
-
- Il tuo assistente di trading a otto tentacoli
-
- </div>
-
+<section class="grid">
+ <div class="card"><small>CAPITALE INIZIALE</small><div class="value">50,00 €</div></div>
+ <div class="card"><small>VALORE PORTAFOGLIO</small><div class="value" id="equity">—</div></div>
+ <div class="card"><small>PROFITTO / PERDITA</small><div class="value" id="profit">—</div></div>
+ <div class="card"><small>RENDIMENTO</small><div class="value" id="roi">—</div></div>
 </section>
 
-<section class="stats">
-
- <div class="stat">
-
-  <span>CAPITALE VIRTUALE</span>
-
-  <strong id="capital">50,00 €</strong>
-
- </div>
-
- <div class="stat">
-
-  <span>PROFITTO SIMULATO</span>
-
-  <strong id="profit">0,00 €</strong>
-
- </div>
-
- <div class="stat">
-
-  <span>OBIETTIVO</span>
-
-  <strong>400,00 €</strong>
-
- </div>
-
- <div class="stat">
-
-  <span>POSIZIONI APERTE</span>
-
-  <strong id="openCount">0 / 4</strong>
-
- </div>
-
-</section>
-
-<h2>🐙 Le quattro operazioni</h2>
-
-<section class="positions">
-
- <div class="position">
-
-  <h3>🟣 Tentacolo 1</h3>
-
-  <div class="status" id="status0">In attesa</div>
-
+<div class="main">
+ <section class="card mascot">
+  <img class="octopus" src="59CAAB82-B3F2-4F35-A604-AAC8BF738BC3.jpeg" alt="Polipo rosa SOLANA AUTO BOT PRO">
+  <h2>TRADING CONTROL CENTER</h2>
+  <div class="sub" id="botState">In attesa del collegamento al motore</div>
   <div class="actions">
-
-   <button class="buy" onclick="demoBuy(0)">BUY</button>
-
-   <button class="sell" onclick="demoSell(0)">SELL</button>
-
+   <button id="start" disabled>AVVIA BOT</button>
+   <button class="stop" id="stop" disabled>STOP</button>
   </div>
-
- </div>
-
- <div class="position">
-
-  <h3>🟣 Tentacolo 2</h3>
-
-  <div class="status" id="status1">In attesa</div>
-
-  <div class="actions">
-
-   <button class="buy" onclick="demoBuy(1)">BUY</button>
-
-   <button class="sell" onclick="demoSell(1)">SELL</button>
-
-  </div>
-
- </div>
-
- <div class="position">
-
-  <h3>🟣 Tentacolo 3</h3>
-
-  <div class="status" id="status2">In attesa</div>
-
-  <div class="actions">
-
-   <button class="buy" onclick="demoBuy(2)">BUY</button>
-
-   <button class="sell" onclick="demoSell(2)">SELL</button>
-
-  </div>
-
- </div>
-
- <div class="position">
-
-  <h3>🟣 Tentacolo 4</h3>
-
-  <div class="status" id="status3">In attesa</div>
-
-  <div class="actions">
-
-   <button class="buy" onclick="demoBuy(3)">BUY</button>
-
-   <button class="sell" onclick="demoSell(3)">SELL</button>
-
-  </div>
-
- </div>
-
-</section>
-
-<h2>📊 Registro operazioni</h2>
-
-<div class="log" id="log">
-
- Nessuna operazione registrata.
-
+ </section>
+ <section class="card">
+  <h2>Andamento portafoglio</h2>
+  <div class="sub">Storico del capitale ricevuto dal motore</div>
+  <svg class="chart" id="chart" viewBox="0 0 500 190" preserveAspectRatio="none">
+   <path d="M0 20H500 M0 65H500 M0 110H500 M0 155H500" stroke="#28344b" fill="none"/>
+   <text x="250" y="95" text-anchor="middle" fill="#8491aa" font-size="13">In attesa dei dati</text>
+  </svg>
+ </section>
 </div>
+
+<section class="section card">
+ <h2>🐙 Le 10 posizioni operative</h2>
+ <div class="sub">Ogni tentacolo rappresenta una posizione virtuale indipendente.</div>
+ <div class="positions" id="positions"></div>
+</section>
+
+<section class="section card">
+ <h2>Registro attività</h2>
+ <div class="log" id="log">In attesa degli eventi del motore di trading.</div>
+</section>
 
 <div class="notice">
-
- <strong>Modalità dimostrativa:</strong>
-
- i pulsanti BUY e SELL servono esclusivamente
-
- a provare l'interfaccia. Non effettuano acquisti,
-
- vendite o transazioni reali e non sono collegati
-
- al bot.
-
+ <b>Modalità PAPER TRADING.</b> Questa interfaccia non invia ordini reali.
+ I dati operativi appariranno quando sarà collegata all'API del motore Python.
+ Finché il collegamento non è attivo, saldo, profitti e posizioni restano non disponibili.
 </div>
-
-<footer>
-
- SOLANA AUTO BOT PRO · SIMULAZIONE VIRTUALE
-
-</footer>
-
+<footer class="sub" style="text-align:center;padding:20px">SOLANA AUTO BOT PRO · VIRTUAL TRADING SYSTEM</footer>
 </div>
 
 <script>
-
-const positions=[false,false,false,false];
-
-function updateCount(){
-
- document.getElementById("openCount").textContent=
-
- positions.filter(Boolean).length+" / 4";
-
+const positions=document.getElementById("positions");
+for(let i=1;i<=10;i++){
+ const el=document.createElement("div");
+ el.className="pos";
+ el.innerHTML=`<h3>🐙 TENTACOLO ${i}</h3>
+ <span class="tag" id="state${i}">IN ATTESA</span>
+ <p>Token: <b id="token${i}">—</b></p>
+ <p>Valore: <b id="amount${i}">—</b></p>
+ <p>P/L: <b id="pnl${i}">—</b></p>`;
+ positions.appendChild(el);
 }
-
-function addLog(message){
-
- const log=document.getElementById("log");
-
- const line=document.createElement("div");
-
- line.textContent=new Date().toLocaleTimeString("it-IT")+" — "+message;
-
- log.prepend(line);
-
-}
-
-function demoBuy(index){
-
- if(positions[index]){
-
-  addLog("Tentacolo "+(index+1)+": posizione già aperta.");
-
-  return;
-
+async function refresh(){
+ try{
+  const response=await fetch("/api/status",{cache:"no-store"});
+  if(!response.ok)throw new Error("API non disponibile");
+  const data=await response.json();
+  document.getElementById("connection").textContent="● MOTORE COLLEGATO";
+  document.getElementById("botState").textContent=data.running?"BOT ATTIVO":"BOT IN PAUSA";
+  document.getElementById("equity").textContent=money(data.equity);
+  document.getElementById("profit").textContent=money(data.profit);
+  document.getElementById("roi").textContent=Number(data.roi).toFixed(2)+"%";
+  document.getElementById("start").disabled=false;
+  document.getElementById("stop").disabled=false;
+  (data.positions||[]).slice(0,10).forEach((p,i)=>{
+   const n=i+1;
+   document.getElementById("state"+n).textContent=p.open?"POSIZIONE APERTA":"LIBERO";
+   document.getElementById("token"+n).textContent=p.token||"—";
+   document.getElementById("amount"+n).textContent=money(p.amount);
+   document.getElementById("pnl"+n).textContent=money(p.pnl);
+   document.getElementById("pnl"+n).className=Number(p.pnl)>=0?"green":"red";
+  });
+  if(data.history)drawChart(data.history);
+  if(data.logs)document.getElementById("log").textContent=data.logs.join("\n");
+ }catch(e){
+  document.getElementById("connection").textContent="● MOTORE NON COLLEGATO";
+  document.getElementById("botState").textContent="API non disponibile: nessuna operazione mostrata";
+  document.getElementById("start").disabled=true;
+  document.getElementById("stop").disabled=true;
  }
-
- positions[index]=true;
-
- document.getElementById("status"+index).textContent=
-
- "🟢 BUY simulato — posizione aperta";
-
- updateCount();
-
- addLog("BUY dimostrativo — posizione "+(index+1));
-
 }
-
-function demoSell(index){
-
- if(!positions[index]){
-
-  addLog("Tentacolo "+(index+1)+": nessuna posizione da chiudere.");
-
-  return;
-
- }
-
- positions[index]=false;
-
- document.getElementById("status"+index).textContent=
-
- "🔴 SELL simulato — posizione chiusa";
-
- updateCount();
-
- addLog("SELL dimostrativo — posizione "+(index+1));
-
+function money(v){
+ return Number.isFinite(Number(v))?Number(v).toFixed(2)+" €":"—";
 }
-
+function drawChart(values){
+ if(!values.length)return;
+ const nums=values.map(Number),min=Math.min(...nums),max=Math.max(...nums);
+ const span=max-min||1;
+ const points=nums.map((v,i)=>`${i/(nums.length-1||1)*500},${170-(v-min)/span*145}`).join(" ");
+ document.getElementById("chart").innerHTML=
+ `<path d="M0 20H500 M0 65H500 M0 110H500 M0 155H500" stroke="#28344b" fill="none"/>
+ <polyline points="${points}" fill="none" stroke="#b68aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+async function command(path){
+ try{await fetch(path,{method:"POST"});await refresh();}
+ catch(e){alert("Comando non disponibile: motore non collegato.");}
+}
+document.getElementById("start").onclick=()=>command("/api/start");
+document.getElementById("stop").onclick=()=>command("/api/stop");
+refresh();
+setInterval(refresh,10000);
 </script>
-
 </body>
-
 </html>
