@@ -1,4 +1,3 @@
-
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 const container = document.getElementById("octopus3d");
@@ -30,6 +29,7 @@ renderer.domElement.style.height = "100%";
 renderer.domElement.style.display = "block";
 container.appendChild(renderer.domElement);
 
+// MATERIALI
 const pink = new THREE.MeshPhysicalMaterial({
   color: 0xf653ad,
   roughness: 0.2,
@@ -188,28 +188,38 @@ function addCurve(points, material, radius) {
   const curve = new THREE.CatmullRomCurve3(
     points.map(p => new THREE.Vector3(...p))
   );
+
   const mesh = new THREE.Mesh(
     new THREE.TubeGeometry(curve, 32, radius, 10, false),
     material
   );
+
   octopus.add(mesh);
 }
 
 addCurve(
   [[-0.72, 1.22, 0.91], [-0.48, 1.31, 0.94], [-0.22, 1.23, 0.94]],
-  pink, 0.055
+  pink,
+  0.055
 );
+
 addCurve(
   [[0.22, 1.23, 0.94], [0.48, 1.31, 0.94], [0.72, 1.22, 0.91]],
-  pink, 0.055
+  pink,
+  0.055
 );
 
 // SORRISO
 addCurve(
-  [[-0.22, 0.35, 1.01], [-0.11, 0.29, 1.04],
-   [0, 0.28, 1.05], [0.11, 0.29, 1.04],
-   [0.22, 0.35, 1.01]],
-  mouthMaterial, 0.035
+  [
+    [-0.22, 0.35, 1.01],
+    [-0.11, 0.29, 1.04],
+    [0, 0.28, 1.05],
+    [0.11, 0.29, 1.04],
+    [0.22, 0.35, 1.01]
+  ],
+  mouthMaterial,
+  0.035
 );
 
 // GUANCE
@@ -222,6 +232,7 @@ for (const x of [-0.76, 0.76]) {
       opacity: 0.7
     })
   );
+
   cheek.scale.set(1.5, 0.7, 0.3);
   cheek.position.set(x, 0.42, 0.91);
   octopus.add(cheek);
@@ -230,23 +241,27 @@ for (const x of [-0.76, 0.76]) {
 // VENTOSE SULLA TESTA
 for (let i = 0; i < 16; i++) {
   const a = (i / 16) * Math.PI * 2;
+
   const cup = new THREE.Mesh(
     new THREE.TorusGeometry(0.055, 0.018, 12, 24),
     suckerPink
   );
+
   cup.position.set(
     Math.cos(a) * 0.85,
     1.55 + Math.sin(a) * 0.3,
     0.45
   );
+
   octopus.add(cup);
 }
 
-// GEOMETRIA TENTACOLO AFFUSOLATO
+// GEOMETRIA TENTACOLO
 function createArmGeometry(curve, radius) {
   const segments = 72;
   const sides = 14;
   const frames = curve.computeFrenetFrames(segments, false);
+
   const positions = [];
   const normals = [];
   const uvs = [];
@@ -260,12 +275,14 @@ function createArmGeometry(curve, radius) {
 
     for (let j = 0; j <= sides; j++) {
       const v = (j / sides) * Math.PI * 2;
+
       const normal = new THREE.Vector3()
         .copy(frames.normals[i])
         .multiplyScalar(Math.cos(v))
         .addScaledVector(frames.binormals[i], Math.sin(v));
 
       const vertex = point.clone().addScaledVector(normal, r);
+
       positions.push(vertex.x, vertex.y, vertex.z);
       normals.push(normal.x, normal.y, normal.z);
       uvs.push(t, j / sides);
@@ -273,32 +290,38 @@ function createArmGeometry(curve, radius) {
       if (i < segments && j < sides) {
         const a = i * (sides + 1) + j;
         const b = a + sides + 1;
+
         indices.push(a, b, a + 1, b, b + 1, a + 1);
       }
     }
   }
 
   const geometry = new THREE.BufferGeometry();
+
   geometry.setAttribute(
     "position",
     new THREE.Float32BufferAttribute(positions, 3)
   );
+
   geometry.setAttribute(
     "normal",
     new THREE.Float32BufferAttribute(normals, 3)
   );
+
   geometry.setAttribute(
     "uv",
     new THREE.Float32BufferAttribute(uvs, 2)
   );
+
   geometry.setIndex(indices);
+
   return geometry;
 }
 
 // DIECI TENTACOLI
 const arms = [];
 
-function addSuckers(group, curve, index) {
+function addSuckers(group, curve) {
   for (let j = 0; j < 11; j++) {
     const t = 0.2 + j * 0.061;
     const point = curve.getPointAt(t);
@@ -308,6 +331,7 @@ function addSuckers(group, curve, index) {
       new THREE.TorusGeometry(size, size * 0.3, 10, 18),
       suckerPink
     );
+
     cup.position.copy(point);
     cup.position.z += 0.105;
     group.add(cup);
@@ -316,6 +340,7 @@ function addSuckers(group, curve, index) {
       new THREE.SphereGeometry(size * 0.55, 14, 14),
       suckerDark
     );
+
     center.position.copy(point);
     center.position.z += 0.11;
     center.scale.set(1, 1, 0.35);
@@ -369,16 +394,18 @@ function createTentacle(index) {
     createArmGeometry(curve, 0.14),
     pink
   );
-  group.add(mesh);
 
-  addSuckers(group, curve, index);
+  group.add(mesh);
+  addSuckers(group, curve);
   octopus.add(group);
 
   arms.push({
     group,
     mesh,
     phase: index * 0.55,
+    index,
     detached: false,
+    action: null,
     originalPosition: group.position.clone()
   });
 }
@@ -387,9 +414,10 @@ for (let i = 0; i < 10; i++) {
   createTentacle(i);
 }
 
-// COLLEGAMENTO AI 10 SLOT DEL BOT
+// STATO DEI TENTACOLI
 function setSlotState(slot, pnl, active) {
   const arm = arms[slot];
+
   if (!arm || arm.detached) return;
 
   if (!active) {
@@ -403,17 +431,34 @@ function setSlotState(slot, pnl, active) {
   }
 }
 
-// DISTACCO SOLO ALLA CHIUSURA CONFERMATA
+// MOVIMENTO ACQUISTO REGISTRATO DAL MOTORE
+function triggerBuy(slot) {
+  const arm = arms[slot];
+
+  if (!arm || arm.detached) return;
+
+  // Un nuovo acquisto sostituisce l'eventuale animazione precedente.
+  arm.action = {
+    type: "buy",
+    started: clock.getElapsedTime(),
+    duration: 1.15
+  };
+}
+
+// DISTACCO SOLO ALLA CHIUSURA REGISTRATA
 function detach(slot) {
   const arm = arms[slot];
+
   if (!arm || arm.detached) return;
 
   arm.detached = true;
+  arm.action = null;
   arm.group.visible = false;
 
   setTimeout(() => {
     arm.group.visible = true;
     arm.group.position.copy(arm.originalPosition);
+    arm.group.rotation.set(0, 0, 0);
     arm.detached = false;
     arm.mesh.material = pink;
   }, 850);
@@ -446,22 +491,45 @@ function animate() {
     const speed = running ? 1.6 : 0.45;
     const movement = running ? 0.045 : 0.016;
 
+    let actionRotation = 0;
+    let actionLift = 0;
+
+    // Movimento speciale esclusivamente dopo un BUY registrato.
+    if (arm.action && arm.action.type === "buy") {
+      const progress =
+        (t - arm.action.started) / arm.action.duration;
+
+      if (progress >= 1) {
+        arm.action = null;
+      } else {
+        const envelope = Math.sin(Math.PI * progress);
+        const direction = arm.index % 2 === 0 ? 1 : -1;
+
+        actionRotation = direction * 0.48 * envelope;
+        actionLift = 0.16 * envelope;
+      }
+    }
+
     arm.group.rotation.z =
-      Math.sin(t * speed + arm.phase) * movement;
+      Math.sin(t * speed + arm.phase) * movement +
+      actionRotation;
+
     arm.group.rotation.y =
-      Math.cos(t * speed + arm.phase) * movement * 0.5;
+      Math.cos(t * speed + arm.phase) * movement * 0.5 +
+      actionLift;
   });
 
   renderer.render(scene, camera);
 }
 
-// DIMENSIONI E ADATTAMENTO
+// DIMENSIONI
 function resize() {
   const width = container.clientWidth || 700;
   const height = container.clientHeight || 430;
 
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+
   renderer.setSize(width, height, false);
 }
 
@@ -475,9 +543,10 @@ if (typeof ResizeObserver !== "undefined") {
 
 animate();
 
-// FUNZIONI UTILIZZATE DALLA DASHBOARD
+// COLLEGAMENTO ALLA DASHBOARD
 window.octopus3D = {
   setSlotState,
+  triggerBuy,
   detach,
   setRunning
 };
