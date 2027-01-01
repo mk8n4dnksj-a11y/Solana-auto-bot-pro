@@ -136,7 +136,7 @@ footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
 <script>
 const $ = id => document.getElementById(id);
 
-import("./octopus3d.js").catch(error=>{
+import("./octopus3d.js?v=2").catch(error=>{
  console.error("Caricamento polpo 3D non riuscito:",error);
  $("octopusCaption").textContent = "Modello 3D non caricato: " + error.message;
 });
