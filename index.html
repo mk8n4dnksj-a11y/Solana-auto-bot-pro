@@ -5,16 +5,33 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SOLANA AUTO BOT PRO</title>
+
 <style>
-:root{--bg:#050a18;--border:#263b62;--text:#f4f6ff;--muted:#91a5ca;--pink:#ff75b9;--green:#25e6a0;--red:#ff536c}
+:root{
+ --bg:#050a18;
+ --border:#263b62;
+ --text:#f4f6ff;
+ --muted:#91a5ca;
+ --pink:#ff75b9;
+ --green:#25e6a0;
+ --red:#ff536c;
+}
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:radial-gradient(ellipse at 50% 20%,#142b59 0%,transparent 55%),linear-gradient(140deg,#050918,#08142b 55%,#09091c);color:var(--text);font-family:Arial,sans-serif}
+body{
+ margin:0;padding:16px;
+ background:radial-gradient(ellipse at 50% 20%,#142b59 0%,transparent 55%),linear-gradient(140deg,#050918,#08142b 55%,#09091c);
+ color:var(--text);font-family:Arial,sans-serif
+}
 .container{max-width:1180px;margin:auto}
 header{text-align:center;padding:10px 0 20px}
 h1{margin:0;font-size:clamp(23px,5vw,36px);letter-spacing:1px;text-shadow:0 0 20px #388cff}
 h1 span{color:#ff83c5}
 .subtitle{margin-top:8px;color:#a9c5ef;font-size:12px;letter-spacing:3px}
-.panel{background:linear-gradient(145deg,rgba(19,34,64,.96),rgba(8,17,36,.97));border:1px solid var(--border);border-radius:17px;padding:17px;margin-bottom:15px;box-shadow:0 12px 35px #0005,inset 0 0 25px #19366a22}
+.panel{
+ background:linear-gradient(145deg,rgba(19,34,64,.96),rgba(8,17,36,.97));
+ border:1px solid var(--border);border-radius:17px;padding:17px;
+ margin-bottom:15px;box-shadow:0 12px 35px #0005,inset 0 0 25px #19366a22
+}
 .topline{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .status{display:flex;align-items:center;gap:9px;color:#c5d5f3;font-size:13px}
 .dot{width:10px;height:10px;border-radius:50%;background:#ff586b}
@@ -33,8 +50,14 @@ button:disabled{opacity:.45;cursor:not-allowed}
 h2{font-size:17px;margin:0 0 13px}
 .octopus-panel{text-align:center;overflow:hidden}
 .octopus-wrap{max-width:760px;margin:auto;position:relative}
+#octopus3d{width:100%;height:430px;position:relative}
 #octopus3d canvas{display:block;width:100%;height:100%}
 .octopus-caption{color:#bad1f7;font-size:13px;margin:5px 0 0}
+.octopus-error{
+ color:#ff879b;background:#351322;border:1px solid #9b3652;
+ border-radius:9px;padding:10px;margin:10px auto;
+ font-size:12px;overflow-wrap:anywhere;text-align:left;
+}
 .legend{display:flex;justify-content:center;gap:17px;flex-wrap:wrap;color:#a9bbdc;font-size:11px;margin-top:13px}
 .legend span{display:flex;align-items:center;gap:6px}
 .key{width:9px;height:9px;border-radius:50%}
@@ -58,11 +81,18 @@ th{color:#91a5ca;font-weight:normal}
 .error{color:#ff7c91}
 .scan{color:#a8c6ed;font-size:12px;line-height:1.7;margin-top:12px}
 footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
-@media(max-width:700px){body{padding:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.slots{grid-template-columns:1fr}.metric strong{font-size:20px}}
+@media(max-width:700px){
+ body{padding:10px}
+ .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .slots{grid-template-columns:1fr}
+ .metric strong{font-size:20px}
+}
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <header>
 <h1>🐙 SOLANA <span>AUTO BOT PRO</span></h1>
 <div class="subtitle">IMPARA · CREA · EVOLVI</div>
@@ -70,7 +100,10 @@ footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
 
 <section class="panel">
 <div class="topline">
-<div class="status"><span id="statusDot" class="dot"></span><strong id="statusText">Connessione al motore...</strong></div>
+<div class="status">
+<span id="statusDot" class="dot"></span>
+<strong id="statusText">Connessione al motore...</strong>
+</div>
 <div class="mode">PAPER TRADING · 10 POSIZIONI</div>
 </div>
 <div class="buttons">
@@ -93,9 +126,10 @@ footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
 <section class="panel octopus-panel">
 <h2>Il polipo trader · 10 tentacoli operativi</h2>
 <div class="octopus-wrap">
-<div id="octopus3d" aria-label="Polpo 3D rosa corallo con dieci tentacoli" style="width:100%;height:430px;position:relative"></div>
+<div id="octopus3d" aria-label="Polpo 3D rosa corallo con dieci tentacoli"></div>
 </div>
-<div class="octopus-caption" id="octopusCaption">In attesa dei segnali del motore...</div>
+<div class="octopus-caption" id="octopusCaption">Caricamento modello 3D...</div>
+<div id="octopusError" class="octopus-error" hidden></div>
 <div class="legend">
 <span><i class="key p"></i> Libero</span>
 <span><i class="key g"></i> Profitto</span>
@@ -136,9 +170,33 @@ footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
 <script>
 const $ = id => document.getElementById(id);
 
-import("./octopus3d.js?v=2").catch(error=>{
- console.error("Caricamento polpo 3D non riuscito:",error);
- $("octopusCaption").textContent = "Modello 3D non caricato: " + error.message;
+function showOctopusError(message){
+ const box = $("octopusError");
+ box.hidden = false;
+ box.textContent = "Errore caricamento polpo 3D: " + message;
+ console.error("Octopus 3D:",message);
+}
+
+window.addEventListener("error",event=>{
+ if(event.message) showOctopusError(event.message);
+});
+
+window.addEventListener("unhandledrejection",event=>{
+ const reason = event.reason;
+ showOctopusError(reason?.message || String(reason));
+});
+
+import("./octopus3d.js?v=3")
+ .then(()=>{
+  if(!window.octopus3D){
+   showOctopusError("Il modulo è stato caricato ma window.octopus3D non è disponibile.");
+   return;
+  }
+  $("octopusCaption").textContent = "Modello 3D caricato correttamente.";
+ })
+ .catch(error=>{
+  showOctopusError(error?.message || String(error));
+  $("octopusCaption").textContent = "Impossibile inizializzare il modello 3D.";
 });
 
 const API_URL = "https://solana-auto-bot-pro.onrender.com";
@@ -154,7 +212,7 @@ function money(value){
 }
 
 function safe(value){
- return String(value ?? "").replace(/[&<>"']/g, c => ({
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
@@ -177,7 +235,7 @@ function assignSlot(key){
  return free;
 }
 
-function releaseSlot(key, animate){
+function releaseSlot(key,animate){
  const slot = findSlot(key);
  if(slot < 0) return;
  if(animate && window.octopus3D) window.octopus3D.detach(slot);
@@ -213,7 +271,7 @@ function processEvents(events){
  if(knownEvents.size > 500) knownEvents = new Set([...knownEvents].slice(-250));
 }
 
-function syncPositions(positions, running){
+function syncPositions(positions,running){
  currentPositions = Array.isArray(positions) ? positions : [];
  const activeKeys = new Set();
 
@@ -224,7 +282,6 @@ function syncPositions(positions, running){
   assignSlot(key);
  });
 
- // Libera gli slot non più presenti nell'elenco ufficiale.
  slotTokens.forEach(key=>{
   if(key && !activeKeys.has(key)) releaseSlot(key,false);
  });
@@ -240,6 +297,8 @@ function syncPositions(positions, running){
  }
 
  if(window.octopus3D) window.octopus3D.setRunning(Boolean(running));
+
+ if(!$("octopusError").hidden) return;
 
  $("octopusCaption").textContent = running
   ? currentPositions.length + " posizioni collegate · motore attivo"
