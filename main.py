@@ -1,8 +1,8 @@
 
 """
 SOLANA AUTO BOT PRO
-Paper trading backend — 10 posizioni simultanee.
-Nessun wallet, nessuna chiave privata, nessuna transazione reale.
+Paper trading only.
+No wallet, private keys or real transactions.
 """
 
 import asyncio
@@ -21,14 +21,17 @@ START_CASH_USD = 50.0
 POSITION_USD = 5.0
 MAX_POSITIONS = 10
 
-STOP_LOSS = 0.05
-TAKE_PROFIT = 0.10
+MIN_LIQUIDITY_USD = 12000
+MIN_VOLUME_1H_USD = 2500
+MIN_VOLUME_5M_USD = 250
+MIN_TXNS_5M = 3
 
-MIN_LIQUIDITY_USD = 25000
-MIN_VOLUME_1H_USD = 5000
+STOP_LOSS = 0.04
+TAKE_PROFIT = 0.07
 
-POLL_SECONDS = 10
+POLL_SECONDS = 15
 SESSION_HOURS = 12
+COOLDOWN_SECONDS = 300
 
 app = FastAPI(title="SOLANA AUTO BOT PRO")
 
@@ -45,6 +48,8 @@ worker: Optional[asyncio.Task] = None
 last_error = None
 logs = []
 price_cache = {}
+cooldowns = {}
+
 last_scan = {
     "pairs_received": 0,
     "eligible": 0,
@@ -97,11 +102,15 @@ def db_conn():
 
     columns = {
         row["name"]
-        for row in db.execute("PRAGMA table_info(trades)").fetchall()
+        for row in db.execute(
+            "PRAGMA table_info(trades)"
+        ).fetchall()
     }
 
     if "token" not in columns:
-        db.execute("ALTER TABLE trades ADD COLUMN token TEXT")
+        db.execute(
+            "ALTER TABLE trades ADD COLUMN token TEXT"
+        )
 
     db.execute(
         "INSERT OR IGNORE INTO state(id,cash) VALUES(1,?)",
@@ -112,6 +121,99 @@ def db_conn():
     return db
 
 
+def number(value):
+    try:
+        return float(value or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def score_pair(item):
+    token_data = item.get("baseToken") or {}
+    token = token_data.get("address")
+    symbol = token_data.get("symbol", "UNKNOWN")
+
+    price = number(item.get("priceUsd"))
+    liquidity = number(
+        (item.get("liquidity") or {}).get("usd")
+    )
+
+    volume = item.get("volume") or {}
+    vol1h = number(volume.get("h1"))
+    vol5m = number(volume.get("m5"))
+
+    changes = item.get("priceChange") or {}
+    change5m = number(changes.get("m5"))
+    change1h = number(changes.get("h1"))
+
+    txns = item.get("txns") or {}
+    tx5m = txns.get("m5") or {}
+
+    buys = number(tx5m.get("buys"))
+    sells = number(tx5m.get("sells"))
+    total_txns = buys + sells
+
+    if not token or price <= 0:
+        return None
+
+    if liquidity < MIN_LIQUIDITY_USD:
+        return None
+
+    if vol1h < MIN_VOLUME_1H_USD:
+        return None
+
+    if vol5m < MIN_VOLUME_5M_USD:
+        return None
+
+    if total_txns < MIN_TXNS_5M:
+        return None
+
+    # Evita token in caduta o già esplosi troppo rapidamente.
+    if change5m < -1.5 or change5m > 5.0:
+        return None
+
+    if change1h <= 0 or change1h > 20:
+        return None
+
+    # Serve una pressione d'acquisto almeno equilibrata.
+    if buys <= sells:
+        return None
+
+    # Evita volumi sproporzionati rispetto alla liquidità.
+    if vol1h > liquidity * 1.5:
+        return None
+
+    age_ms = number(item.get("pairCreatedAt"))
+    if age_ms:
+        age_minutes = (
+            time.time() * 1000 - age_ms
+        ) / 60000
+
+        if age_minutes < 20:
+            return None
+
+    score = (
+        min(change5m, 3) * 2
+        + min(change1h, 10) * 0.4
+        + min(vol1h / max(liquidity, 1), 1) * 3
+        + min(buys / max(sells, 1), 3) * 2
+    )
+
+    return {
+        "token": token,
+        "symbol": symbol,
+        "price": price,
+        "liquidity": liquidity,
+        "volume_1h": vol1h,
+        "volume_5m": vol5m,
+        "change_5m": change5m,
+        "change_1h": change1h,
+        "buys_5m": buys,
+        "sells_5m": sells,
+        "score": score
+    }
+
+
 async def fetch_pairs():
     url = "https://api.dexscreener.com/latest/dex/search/?q=SOL"
 
@@ -120,52 +222,49 @@ async def fetch_pairs():
         response.raise_for_status()
         data = response.json()
 
-    pairs = []
+    received = data.get("pairs", [])
+    candidates = []
     seen = set()
 
-    for item in data.get("pairs", []):
+    # Prima aggiorna i prezzi di tutte le coppie Solana ricevute.
+    for item in received:
         if item.get("chainId") != "solana":
             continue
 
+        scored = score_pair(item)
+
         token_data = item.get("baseToken") or {}
         token = token_data.get("address")
-        symbol = token_data.get("symbol", "UNKNOWN")
+        price = number(item.get("priceUsd"))
 
-        try:
-            price = float(item.get("priceUsd") or 0)
-            liquidity = float((item.get("liquidity") or {}).get("usd") or 0)
-            volume = float((item.get("volume") or {}).get("h1") or 0)
-        except (TypeError, ValueError):
-            continue
-
-        if (
-            token
-            and token not in seen
-            and price > 0
-            and liquidity >= MIN_LIQUIDITY_USD
-            and volume >= MIN_VOLUME_1H_USD
-        ):
-            seen.add(token)
-            pairs.append({
-                "token": token,
-                "symbol": symbol,
+        if token and price > 0:
+            price_cache[token] = {
                 "price": price,
-                "liquidity": liquidity,
-                "volume_1h": volume
-            })
+                "symbol": token_data.get("symbol", "UNKNOWN")
+            }
 
-        if len(pairs) >= 30:
-            break
+        if scored and token not in seen:
+            seen.add(token)
+            candidates.append(scored)
 
-    return pairs, len(data.get("pairs", []))
+    candidates.sort(
+        key=lambda p: p["score"],
+        reverse=True
+    )
+
+    return candidates, len(received)
 
 
-def record_trade(db, symbol, action, price, usd, pnl, token):
+def record_trade(
+    db, symbol, action, price, usd, pnl, token
+):
     db.execute("""
         INSERT INTO trades
         (time, symbol, action, price, usd, pnl, token)
         VALUES (?, ?, ?, ?, ?, ?, ?)
-    """, (now(), symbol, action, price, usd, pnl, token))
+    """, (
+        now(), symbol, action, price, usd, pnl, token
+    ))
 
 
 def get_positions(db):
@@ -182,15 +281,13 @@ def get_positions(db):
         invested = float(row["usd"])
 
         latest = price_cache.get(row["token"])
-        current_price = (
+        current = (
             float(latest["price"])
-            if latest
-            else entry
+            if latest else entry
         )
 
-        value = invested * current_price / entry
+        value = invested * current / entry
         pnl = value - invested
-        pnl_pct = (current_price / entry - 1) * 100
 
         result.append({
             "open": True,
@@ -198,11 +295,13 @@ def get_positions(db):
             "symbol": row["symbol"],
             "address": row["token"],
             "entry": round(entry, 12),
-            "price": round(current_price, 12),
+            "price": round(current, 12),
             "usd": round(invested, 4),
             "amount": round(value, 4),
             "pnl": round(pnl, 4),
-            "pnl_pct": round(pnl_pct, 3),
+            "pnl_pct": round(
+                (current / entry - 1) * 100, 3
+            ),
             "opened": row["opened"]
         })
 
@@ -219,31 +318,22 @@ def get_snapshot(db):
     positions = get_positions(db)
     equity = cash + sum(p["amount"] for p in positions)
     profit = equity - START_CASH_USD
-    roi = (profit / START_CASH_USD) * 100
+    roi = profit / START_CASH_USD * 100
 
     return cash, equity, profit, roi, positions
 
 
 def recent_events(db):
     rows = db.execute("""
-        SELECT id, time, symbol, action, price, usd, pnl, token
+        SELECT id, time, symbol, action, price,
+               usd, pnl, token
         FROM trades
         ORDER BY id DESC
         LIMIT 50
     """).fetchall()
 
     return [
-        {
-            "id": row["id"],
-            "time": row["time"],
-            "symbol": row["symbol"],
-            "action": row["action"],
-            "price": row["price"],
-            "usd": row["usd"],
-            "pnl": row["pnl"],
-            "token": row["token"]
-        }
-        for row in reversed(rows)
+        dict(row) for row in reversed(rows)
     ]
 
 
@@ -255,12 +345,15 @@ async def trading_loop():
     scan_number = 0
 
     log("Motore paper trading avviato.")
-    log("Ricerca token Solana su DexScreener.")
+    log("Strategia dinamica con filtri di liquidità e momentum.")
 
     try:
         while running:
-            if time.monotonic() - session_start >= SESSION_HOURS * 3600:
-                log("Sessione di 12 ore terminata. Posizioni conservate.")
+            if (
+                time.monotonic() - session_start
+                >= SESSION_HOURS * 3600
+            ):
+                log("Sessione terminata. Posizioni conservate.")
                 running = False
                 break
 
@@ -274,30 +367,35 @@ async def trading_loop():
                     "updated": now()
                 }
 
-                for pair in pairs:
-                    price_cache[pair["token"]] = pair
-
-                # Gestione delle posizioni già aperte.
-                open_rows = db.execute(
-                    "SELECT * FROM positions"
-                ).fetchall()
-
                 cash = float(
                     db.execute(
                         "SELECT cash FROM state WHERE id=1"
                     ).fetchone()["cash"]
                 )
 
+                # Gestione delle posizioni aperte.
+                open_rows = db.execute(
+                    "SELECT * FROM positions"
+                ).fetchall()
+
                 for pos in open_rows:
-                    pair = price_cache.get(pos["token"])
-                    if not pair:
+                    latest = price_cache.get(pos["token"])
+                    if not latest:
                         continue
 
                     entry = float(pos["entry"])
-                    current = float(pair["price"])
+                    current = float(latest["price"])
                     change = current / entry - 1
 
-                    if change <= -STOP_LOSS or change >= TAKE_PROFIT:
+                    reason = None
+
+                    if change <= -STOP_LOSS:
+                        reason = "STOP_LOSS"
+
+                    elif change >= TAKE_PROFIT:
+                        reason = "TAKE_PROFIT"
+
+                    if reason:
                         invested = float(pos["usd"])
                         pnl = invested * change
                         cash += invested + pnl
@@ -305,7 +403,7 @@ async def trading_loop():
                         record_trade(
                             db,
                             pos["symbol"],
-                            "SELL_SIMULATED",
+                            "SELL_SIMULATED_" + reason,
                             current,
                             invested,
                             pnl,
@@ -317,9 +415,14 @@ async def trading_loop():
                             (pos["token"],)
                         )
 
+                        cooldowns[pos["token"]] = (
+                            time.monotonic()
+                            + COOLDOWN_SECONDS
+                        )
+
                         log(
-                            f"CHIUSURA SIMULATA {pos['symbol']} "
-                            f"P/L {pnl:+.2f} USD"
+                            f"VENDITA {pos['symbol']} "
+                            f"{reason} · P/L {pnl:+.2f} USD"
                         )
 
                 db.execute(
@@ -328,26 +431,15 @@ async def trading_loop():
                 )
                 db.commit()
 
-                # Controllo obiettivo e nuove aperture.
-                cash, equity, profit, roi, active = get_snapshot(db)
+                cash, equity, profit, roi, active = (
+                    get_snapshot(db)
+                )
 
                 open_tokens = {
                     p["address"] for p in active
                 }
 
-                if scan_number == 1 or scan_number % 6 == 0:
-                    log(
-                        f"Scansione: {received} coppie ricevute, "
-                        f"{len(pairs)} superano i filtri, "
-                        f"{len(active)}/{MAX_POSITIONS} posizioni aperte."
-                    )
-
-                    if not pairs:
-                        log(
-                            "Nessun token idoneo: il bot attende "
-                            "segnali validi."
-                        )
-
+                # Aperture ordinate per punteggio.
                 for pair in pairs:
                     if len(open_tokens) >= MAX_POSITIONS:
                         break
@@ -356,11 +448,18 @@ async def trading_loop():
                         break
 
                     token = pair["token"]
+
                     if token in open_tokens:
                         continue
 
+                    if (
+                        cooldowns.get(token, 0)
+                        > time.monotonic()
+                    ):
+                        continue
+
                     db.execute("""
-                        INSERT INTO positions
+                        INSERT OR IGNORE INTO positions
                         (token, symbol, entry, usd, opened)
                         VALUES (?, ?, ?, ?, ?)
                     """, (
@@ -370,6 +469,9 @@ async def trading_loop():
                         POSITION_USD,
                         now()
                     ))
+
+                    if db.total_changes == 0:
+                        continue
 
                     record_trade(
                         db,
@@ -385,8 +487,9 @@ async def trading_loop():
                     open_tokens.add(token)
 
                     log(
-                        f"ACQUISTO SIMULATO {pair['symbol']} "
-                        f"${POSITION_USD:.2f}"
+                        f"ACQUISTO {pair['symbol']} "
+                        f"${POSITION_USD:.2f} · "
+                        f"Score {pair['score']:.2f}"
                     )
 
                 db.execute(
@@ -394,6 +497,14 @@ async def trading_loop():
                     (cash,)
                 )
                 db.commit()
+
+                if scan_number == 1 or scan_number % 6 == 0:
+                    log(
+                        f"Scansione {scan_number}: "
+                        f"{received} coppie, "
+                        f"{len(pairs)} segnali validi, "
+                        f"{len(open_tokens)}/10 posizioni."
+                    )
 
                 last_error = None
 
@@ -422,7 +533,9 @@ async def status():
     db = db_conn()
 
     try:
-        cash, equity, profit, roi, positions = get_snapshot(db)
+        cash, equity, profit, roi, positions = (
+            get_snapshot(db)
+        )
 
         return {
             "running": running,
@@ -443,7 +556,9 @@ async def status():
                 "stop_loss_pct": STOP_LOSS * 100,
                 "take_profit_pct": TAKE_PROFIT * 100,
                 "min_liquidity_usd": MIN_LIQUIDITY_USD,
-                "min_volume_1h_usd": MIN_VOLUME_1H_USD
+                "min_volume_1h_usd": MIN_VOLUME_1H_USD,
+                "min_volume_5m_usd": MIN_VOLUME_5M_USD,
+                "poll_seconds": POLL_SECONDS
             }
         }
 
