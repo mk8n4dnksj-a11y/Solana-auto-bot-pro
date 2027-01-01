@@ -308,7 +308,53 @@ def cycle(db):
     return False
 
 
-def main():
+def close_all_positions(db):
+    pairs = discover_pairs()
+    prices = {p["token"]: p for p in pairs}
+
+    positions = db.execute(
+        "SELECT token,symbol,entry,usd FROM positions"
+    ).fetchall()
+
+    cash = db.execute(
+        "SELECT cash FROM state WHERE id=1"
+    ).fetchone()[0]
+
+    for token, symbol, entry, usd in positions:
+        p = prices.get(token)
+
+        if not p:
+            print(f"Waiting for price: {symbol}")
+            continue
+
+        price = p["price"]
+        pnl = usd * (price / entry - 1)
+
+        cash += usd + pnl
+
+        log_trade(
+            db, symbol, "SELL_SESSION_END_SIMULATED",
+            price, usd, pnl
+        )
+
+        db.execute(
+            "DELETE FROM positions WHERE token=?",
+            (token,)
+        )
+
+        print(f"SESSION CLOSE {symbol}: ${pnl:.2f}")
+
+    db.execute(
+        "UPDATE state SET cash=? WHERE id=1",
+        (cash,)
+    )
+    db.commit()
+
+    remaining = db.execute(
+        "SELECT COUNT(*) FROM positions"
+    ).fetchone()[0]
+
+    return remaining == 0
     db = connect()
 
     print("SOLANA AUTO BOT PRO")
