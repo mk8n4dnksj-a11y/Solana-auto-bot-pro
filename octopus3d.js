@@ -194,8 +194,8 @@ function createEyeSocket(x) {
 }
 
 const eyes = [
-  createEye(-0.39),
-  createEye(0.39)
+  createEyeSocket(-0.39),
+createEyeSocket(0.39)
 ];
 
 // BOCCA PICCOLA
