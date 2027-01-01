@@ -120,7 +120,7 @@ def discover_pairs():
                 "price": price
             })
 
-    return pairs
+    return pairs[:MAX_TRACKED_TOKENS]
 
 
 def log_trade(db, symbol, action, price, usd, pnl=0.0):
