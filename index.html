@@ -135,7 +135,7 @@ footer{text-align:center;padding:12px;color:#788db1;font-size:10px}
 <span><i class="key g"></i> Profitto</span>
 <span><i class="key r"></i> Perdita</span>
 </div>
-<p class="note">Ogni tentacolo è associato a una posizione simulata. I colori derivano dal P/L restituito dal motore, non da animazioni casuali.</p>
+<p class="note">I movimenti di acquisto e vendita sono collegati agli eventi registrati dal motore. I colori derivano dal P/L restituito dal motore.</p>
 </section>
 
 <section class="panel">
@@ -186,25 +186,32 @@ window.addEventListener("unhandledrejection",event=>{
  showOctopusError(reason?.message || String(reason));
 });
 
-import("./octopus3d.js?v=3")
+// Carica il modello prima di elaborare gli eventi del motore.
+const octopusReady = import("./octopus3d.js?v=4")
  .then(()=>{
   if(!window.octopus3D){
    showOctopusError("Il modulo è stato caricato ma window.octopus3D non è disponibile.");
-   return;
+   return false;
   }
   $("octopusCaption").textContent = "Modello 3D caricato correttamente.";
+  return true;
  })
  .catch(error=>{
   showOctopusError(error?.message || String(error));
   $("octopusCaption").textContent = "Impossibile inizializzare il modello 3D.";
-});
+  return false;
+ });
 
 const API_URL = "https://solana-auto-bot-pro.onrender.com";
+
 let slotTokens = Array(10).fill(null);
 let knownEvents = new Set();
 let firstLoad = true;
 let refreshBusy = false;
 let currentPositions = [];
+
+// Token per i quali l'animazione di acquisto è già stata eseguita.
+let animatedBuyTokens = new Set();
 
 function money(value){
  const n = Number(value);
@@ -227,76 +234,131 @@ function findSlot(key){
 
 function assignSlot(key){
  if(!key) return -1;
+
  const existing = findSlot(key);
  if(existing >= 0) return existing;
+
  const free = slotTokens.indexOf(null);
  if(free < 0) return -1;
+
  slotTokens[free] = key;
  return free;
+}
+
+function triggerRecordedBuy(key){
+ if(!key || animatedBuyTokens.has(key)) return;
+
+ const slot = assignSlot(key);
+ if(slot < 0 || !window.octopus3D) return;
+
+ // Movimento eseguito soltanto per un acquisto registrato.
+ window.octopus3D.triggerBuy(slot);
+ animatedBuyTokens.add(key);
 }
 
 function releaseSlot(key,animate){
  const slot = findSlot(key);
  if(slot < 0) return;
- if(animate && window.octopus3D) window.octopus3D.detach(slot);
+
+ if(animate && window.octopus3D){
+  window.octopus3D.detach(slot);
+ }
+
  slotTokens[slot] = null;
+ animatedBuyTokens.delete(key);
 }
 
 function processEvents(events){
  if(!Array.isArray(events)) return;
- const sorted = [...events].sort((a,b)=>Number(a.id)-Number(b.id));
 
+ const sorted = [...events].sort((a,b)=>
+  Number(a.id || 0)-Number(b.id || 0)
+ );
+
+ // Al primo caricamento non riproduciamo tutta la cronologia.
+ // Le posizioni ancora aperte verranno animate da syncPositions().
  if(firstLoad){
-  sorted.forEach(e=>{
-   if(e.id !== undefined) knownEvents.add(String(e.id));
+  sorted.forEach(event=>{
+   if(event.id !== undefined){
+    knownEvents.add(String(event.id));
+   }
   });
+
   firstLoad = false;
   return;
  }
 
  for(const event of sorted){
   const id = String(event.id ?? "");
+
   if(!id || knownEvents.has(id)) continue;
+
   knownEvents.add(id);
+
   const action = String(event.action || "").toUpperCase();
-  const token = String(event.token || "");
+  const token = String(event.token || event.address || "");
 
   if(action.includes("BUY")){
-   assignSlot(token);
-  }else if(action.includes("SELL")){
+   triggerRecordedBuy(token);
+  }
+  else if(action.includes("SELL")){
    releaseSlot(token,true);
   }
  }
 
- if(knownEvents.size > 500) knownEvents = new Set([...knownEvents].slice(-250));
+ if(knownEvents.size > 500){
+  knownEvents = new Set([...knownEvents].slice(-250));
+ }
 }
 
 function syncPositions(positions,running){
  currentPositions = Array.isArray(positions) ? positions : [];
+
  const activeKeys = new Set();
 
- currentPositions.forEach(p=>{
-  const key = keyOf(p);
+ currentPositions.forEach(position=>{
+  const key = keyOf(position);
   if(!key) return;
+
   activeKeys.add(key);
-  assignSlot(key);
+
+  const slot = assignSlot(key);
+
+  // Se una posizione è già aperta al primo caricamento,
+  // il tentacolo rappresenta quell'acquisto una sola volta.
+  if(slot >= 0 && !animatedBuyTokens.has(key)){
+   triggerRecordedBuy(key);
+  }
  });
 
+ // Libera le postazioni che non hanno più una posizione aperta.
  slotTokens.forEach(key=>{
-  if(key && !activeKeys.has(key)) releaseSlot(key,false);
+  if(key && !activeKeys.has(key)){
+   releaseSlot(key,false);
+  }
  });
 
  for(let i=0;i<10;i++){
   const key = slotTokens[i];
-  const position = currentPositions.find(p=>keyOf(p)===key);
+
+  const position = currentPositions.find(
+   p=>keyOf(p)===key
+  );
+
   const pnl = position ? Number(position.pnl || 0) : 0;
 
   if(window.octopus3D){
-   window.octopus3D.setSlotState(i,pnl,Boolean(position));
+   window.octopus3D.setSlotState(
+    i,
+    pnl,
+    Boolean(position)
+   );
   }
  }
 
- if(window.octopus3D) window.octopus3D.setRunning(Boolean(running));
+ if(window.octopus3D){
+  window.octopus3D.setRunning(Boolean(running));
+ }
 
  if(!$("octopusError").hidden) return;
 
@@ -311,11 +373,28 @@ function renderSlots(){
 
  for(let i=0;i<10;i++){
   const key = slotTokens[i];
-  const p = currentPositions.find(x=>keyOf(x)===key);
+
+  const p = currentPositions.find(
+   x=>keyOf(x)===key
+  );
+
   const pnl = p ? Number(p.pnl || 0) : 0;
-  const color = !p ? "" : pnl > 0 ? "profit" : pnl < 0 ? "loss" : "";
-  const title = p ? (p.symbol || p.token || "Token") : "Postazione libera";
-  const detail = p ? "Ingresso " + money(p.entry) + " · Valore " + money(p.amount) : "In attesa di un acquisto valido";
+
+  const color = !p
+   ? ""
+   : pnl > 0
+    ? "profit"
+    : pnl < 0
+     ? "loss"
+     : "";
+
+  const title = p
+   ? (p.symbol || p.token || "Token")
+   : "Postazione libera";
+
+  const detail = p
+   ? "Ingresso " + money(p.entry) + " · Valore " + money(p.amount)
+   : "In attesa di un acquisto valido";
 
   html.push(`
    <div class="slot">
@@ -324,17 +403,22 @@ function renderSlots(){
      <strong>${safe(title)}</strong>
      <small>${safe(detail)}</small>
     </div>
-    <div class="slot-pnl ${color}">${p ? (pnl>=0?"+":"") + money(pnl) : "—"}</div>
+    <div class="slot-pnl ${color}">
+     ${p ? (pnl>=0?"+":"") + money(pnl) : "—"}
+    </div>
    </div>
   `);
  }
+
  box.innerHTML = html.join("");
 }
 
 function renderHistory(events){
  const body = $("historyBody");
+
  if(!Array.isArray(events) || !events.length){
-  body.innerHTML = '<tr><td colspan="5">Nessuna operazione registrata</td></tr>';
+  body.innerHTML =
+   '<tr><td colspan="5">Nessuna operazione registrata</td></tr>';
   return;
  }
 
@@ -342,23 +426,31 @@ function renderHistory(events){
   const action = String(e.action || "");
   const buy = action.toUpperCase().includes("BUY");
   const pnl = Number(e.pnl || 0);
-  const time = e.time ? new Date(e.time).toLocaleTimeString("it-IT") : "--";
+
+  const time = e.time
+   ? new Date(e.time).toLocaleTimeString("it-IT")
+   : "--";
+
   return `<tr>
    <td>${safe(time)}</td>
    <td>${safe(e.symbol || e.token || "Token")}</td>
    <td class="${buy?"green":"red"}">${safe(action)}</td>
    <td>${money(e.usd)}</td>
-   <td class="${pnl>0?"green":pnl<0?"red":""}">${buy?"—":(pnl>=0?"+":"")+money(pnl)}</td>
+   <td class="${pnl>0?"green":pnl<0?"red":""}">
+    ${buy?"—":(pnl>=0?"+":"")+money(pnl)}
+   </td>
   </tr>`;
  }).join("");
 }
 
 function renderLogs(logs){
  const box = $("logs");
+
  if(!Array.isArray(logs) || !logs.length){
   box.textContent = "Nessun log disponibile.";
   return;
  }
+
  box.innerHTML = [...logs].reverse().slice(0,40).map(line=>
   `<div class="logline">${safe(line)}</div>`
  ).join("");
@@ -369,51 +461,86 @@ async function api(path,method="GET"){
   method,
   headers:{"Content-Type":"application/json"}
  });
- if(!response.ok) throw new Error("Errore API HTTP "+response.status);
+
+ if(!response.ok){
+  throw new Error("Errore API HTTP "+response.status);
+ }
+
  return response.json();
 }
 
 async function refresh(){
  if(refreshBusy) return;
+
  refreshBusy = true;
+
  try{
+  // Evita di perdere gli eventi mentre il modello 3D si carica.
+  await octopusReady;
+
   const data = await api("/api/status");
   const running = Boolean(data.running);
 
   $("statusDot").classList.toggle("online",running);
-  $("statusText").textContent = running ? "BOT ATTIVO" : "BOT FERMO";
+
+  $("statusText").textContent = running
+   ? "BOT ATTIVO"
+   : "BOT FERMO";
+
   $("startBtn").disabled = running;
   $("stopBtn").disabled = !running;
+
   $("cash").textContent = money(data.cash);
   $("equity").textContent = money(data.equity);
 
   const profit = Number(data.profit || 0);
   const roi = Number(data.roi || 0);
-  $("profit").textContent = (profit>=0?"+":"")+money(profit);
-  $("profit").className = profit>=0 ? "green" : "red";
-  $("roi").textContent = (roi>=0?"+":"")+roi.toFixed(2)+"%";
-  $("roi").className = roi>=0 ? "green" : "red";
 
-  const positions = Array.isArray(data.positions) ? data.positions : [];
+  $("profit").textContent =
+   (profit>=0?"+":"")+money(profit);
+
+  $("profit").className =
+   profit>=0 ? "green" : "red";
+
+  $("roi").textContent =
+   (roi>=0?"+":"")+roi.toFixed(2)+"%";
+
+  $("roi").className =
+   roi>=0 ? "green" : "red";
+
+  const positions = Array.isArray(data.positions)
+   ? data.positions
+   : [];
+
   processEvents(data.events || []);
   syncPositions(positions,running);
+
   renderSlots();
   renderHistory(data.events || []);
   renderLogs(data.logs || []);
 
   const scan = data.scan || {};
+
   $("scan").innerHTML =
-   "Coppie ricevute: <strong>"+safe(scan.pairs_received ?? "—")+
+   "Coppie ricevute: <strong>"+
+   safe(scan.pairs_received ?? "—")+
    "</strong><br>Token che superano i filtri: <strong>"+
-   safe(scan.eligible ?? "—")+"</strong><br>Posizioni aperte: <strong>"+
+   safe(scan.eligible ?? "—")+
+   "</strong><br>Posizioni aperte: <strong>"+
    positions.length+"/10</strong><br>Ultima scansione: "+
    safe(scan.updated || "in attesa");
 
-  $("error").textContent = data.last_error ? "Errore motore: "+data.last_error : "";
+  $("error").textContent = data.last_error
+   ? "Errore motore: "+data.last_error
+   : "";
+
  }catch(err){
   $("statusDot").classList.remove("online");
   $("statusText").textContent = "API non disponibile";
-  $("error").textContent = err.message+". Il servizio potrebbe essere in avvio o sospensione.";
+
+  $("error").textContent =
+   err.message+". Il servizio potrebbe essere in avvio o sospensione.";
+
  }finally{
   refreshBusy = false;
  }
@@ -421,38 +548,54 @@ async function refresh(){
 
 async function startBot(){
  $("startBtn").disabled = true;
+
  try{
   await api("/api/start","POST");
   await refresh();
  }catch(err){
-  $("error").textContent = "Avvio non riuscito: "+err.message;
+  $("error").textContent =
+   "Avvio non riuscito: "+err.message;
+
   $("startBtn").disabled = false;
  }
 }
 
 async function stopBot(){
  $("stopBtn").disabled = true;
+
  try{
   await api("/api/stop","POST");
   await refresh();
  }catch(err){
-  $("error").textContent = "Arresto non riuscito: "+err.message;
+  $("error").textContent =
+   "Arresto non riuscito: "+err.message;
+
   $("stopBtn").disabled = false;
  }
 }
 
 async function connectWallet(){
  const status = $("walletStatus");
+
  if(!window.solana || !window.solana.isPhantom){
-  status.textContent = "Phantom non rilevato. Apri la dashboard dal browser Phantom.";
+  status.textContent =
+   "Phantom non rilevato. Apri la dashboard dal browser Phantom.";
   return;
  }
+
  try{
   const result = await window.solana.connect();
   const address = result.publicKey.toString();
-  status.textContent = "Indirizzo rilevato: "+address.slice(0,6)+"..."+address.slice(-5)+" · Solo lettura, nessuna transazione.";
+
+  status.textContent =
+   "Indirizzo rilevato: "+
+   address.slice(0,6)+"..."+
+   address.slice(-5)+
+   " · Solo lettura, nessuna transazione.";
+
  }catch(err){
-  status.textContent = "Connessione annullata o non riuscita.";
+  status.textContent =
+   "Connessione annullata o non riuscita.";
  }
 }
 
