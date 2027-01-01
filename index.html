@@ -5,42 +5,54 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SOLANA AUTO BOT PRO</title>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090d19;color:#edf2ff;font-family:Arial,sans-serif;padding:16px}
 .wrap{max-width:1100px;margin:auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:21px;margin:5px 0}
-.sub,.muted{color:#8792aa;font-size:12px}
+.sub{color:#8792aa;font-size:12px}
 .pill{background:#29223f;color:#c9a7ff;border:1px solid #554078;padding:8px 12px;border-radius:20px;font-size:11px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}
 .card{background:#121a2b;border:1px solid #253149;border-radius:15px;padding:14px;min-width:0}
 .card small{color:#8e9bb5;font-size:11px}
-.value{font-size:23px;font-weight:bold;margin-top:9px;overflow-wrap:anywhere}
-.green{color:#42d99a}.red{color:#ff7182}.purple{color:#c39bff}
+.value{font-size:23px;font-weight:bold;margin-top:9px}
+.green{color:#42d99a}
+.red{color:#ff7182}
 .main{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
 .mascot{text-align:center;min-height:270px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .octopus{width:190px;max-width:70%;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 8px 22px #d84c9a66)}
 @keyframes float{50%{transform:translateY(-9px) rotate(2deg)}}
-.chart{width:100%;height:190px;display:block}
+.chart{width:100%;height:190px}
 .positions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .pos{background:#0d1423;border:1px solid #28344b;border-radius:12px;padding:12px}
 .pos h3{font-size:13px;margin:0 0 8px}
 .pos p{font-size:11px;color:#8f9bb2;margin:5px 0}
 .tag{font-size:10px;padding:5px 8px;border-radius:20px;background:#202b40;display:inline-block}
-.actions{display:flex;gap:8px;margin-top:12px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
 button{border:0;border-radius:9px;padding:11px 14px;font-weight:bold;background:#7650c9;color:white}
 button.stop{background:#a83c50}
+button.wallet{background:#315cba}
 button:disabled{opacity:.45}
-.log{font-size:12px;line-height:1.8;max-height:180px;overflow:auto;color:#b9c4d8}
+.log{font-size:12px;line-height:1.8;max-height:180px;overflow:auto;color:#b9c4d8;white-space:pre-wrap}
 .notice{margin-top:14px;border:1px solid #67502c;background:#211b13;color:#e5c78b;padding:12px;border-radius:12px;font-size:12px;line-height:1.5}
 .section{margin-top:16px}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,1fr)}.main{grid-template-columns:1fr}.value{font-size:20px}}
-@media(max-width:390px){body{padding:10px}.positions{grid-template-columns:1fr}}
+@media(max-width:700px){
+.grid{grid-template-columns:repeat(2,1fr)}
+.main{grid-template-columns:1fr}
+.value{font-size:20px}
+}
+@media(max-width:390px){
+body{padding:10px}
+.positions{grid-template-columns:1fr}
+}
 </style>
 </head>
+
 <body>
 <div class="wrap">
+
 <header>
  <div>
   <h1>🐙 SOLANA AUTO BOT PRO</h1>
@@ -49,113 +61,292 @@ button:disabled{opacity:.45}
  <div class="pill" id="connection">● MOTORE NON COLLEGATO</div>
 </header>
 
+<section class="card" style="margin-top:14px">
+ <div class="actions" style="justify-content:flex-start">
+  <button class="wallet" id="connectWallet">CONNECT WALLET</button>
+  <button class="stop" id="disconnectWallet" disabled>DISCONNETTI</button>
+  <span class="sub" id="walletStatus">Wallet non collegato</span>
+ </div>
+ <div class="sub">
+  Connessione del solo indirizzo pubblico.
+  Nessuna firma o transazione.
+ </div>
+</section>
+
 <section class="grid">
- <div class="card"><small>CAPITALE INIZIALE</small><div class="value">50,00 €</div></div>
- <div class="card"><small>VALORE PORTAFOGLIO</small><div class="value" id="equity">—</div></div>
- <div class="card"><small>PROFITTO / PERDITA</small><div class="value" id="profit">—</div></div>
- <div class="card"><small>RENDIMENTO</small><div class="value" id="roi">—</div></div>
+ <div class="card">
+  <small>CAPITALE INIZIALE</small>
+  <div class="value">50,00 $</div>
+ </div>
+ <div class="card">
+  <small>VALORE PORTAFOGLIO</small>
+  <div class="value" id="equity">—</div>
+ </div>
+ <div class="card">
+  <small>PROFITTO / PERDITA</small>
+  <div class="value" id="profit">—</div>
+ </div>
+ <div class="card">
+  <small>RENDIMENTO</small>
+  <div class="value" id="roi">—</div>
+ </div>
 </section>
 
 <div class="main">
- <section class="card mascot">
-  <img class="octopus" src="59CAAB82-B3F2-4F35-A604-AAC8BF738BC3.jpeg" alt="Polipo rosa SOLANA AUTO BOT PRO">
-  <h2>TRADING CONTROL CENTER</h2>
-  <div class="sub" id="botState">In attesa del collegamento al motore</div>
-  <div class="actions">
-   <button id="start" disabled>AVVIA BOT</button>
-   <button class="stop" id="stop" disabled>STOP</button>
-  </div>
- </section>
- <section class="card">
-  <h2>Andamento portafoglio</h2>
-  <div class="sub">Storico del capitale ricevuto dal motore</div>
-  <svg class="chart" id="chart" viewBox="0 0 500 190" preserveAspectRatio="none">
-   <path d="M0 20H500 M0 65H500 M0 110H500 M0 155H500" stroke="#28344b" fill="none"/>
-   <text x="250" y="95" text-anchor="middle" fill="#8491aa" font-size="13">In attesa dei dati</text>
-  </svg>
- </section>
+
+<section class="card mascot">
+ <img class="octopus"
+ src="59CAAB82-B3F2-4F35-A604-AAC8BF738BC3.jpeg"
+ alt="Polipo rosa SOLANA AUTO BOT PRO">
+
+ <h2>TRADING CONTROL CENTER</h2>
+
+ <div class="sub" id="botState">
+  In attesa del collegamento al motore
+ </div>
+
+ <div class="actions">
+  <button id="start" disabled>AVVIA PAPER BOT</button>
+  <button class="stop" id="stop" disabled>STOP</button>
+ </div>
+</section>
+
+<section class="card">
+ <h2>Andamento portafoglio</h2>
+ <div class="sub">Storico del capitale simulato</div>
+
+ <svg class="chart" id="chart" viewBox="0 0 500 190">
+  <path d="M0 20H500 M0 65H500 M0 110H500 M0 155H500"
+  stroke="#28344b" fill="none"/>
+  <text x="250" y="95" text-anchor="middle"
+  fill="#8491aa" font-size="13">
+  In attesa dei dati
+  </text>
+ </svg>
+</section>
+
 </div>
 
 <section class="section card">
  <h2>🐙 Le 10 posizioni operative</h2>
- <div class="sub">Ogni tentacolo rappresenta una posizione virtuale indipendente.</div>
+ <div class="sub">Dieci posizioni virtuali indipendenti.</div>
  <div class="positions" id="positions"></div>
 </section>
 
 <section class="section card">
  <h2>Registro attività</h2>
- <div class="log" id="log">In attesa degli eventi del motore di trading.</div>
+ <div class="log" id="log">
+ In attesa degli eventi del motore.
+ </div>
 </section>
 
 <div class="notice">
- <b>Modalità PAPER TRADING.</b> Questa interfaccia non invia ordini reali.
- I dati operativi appariranno quando sarà collegata all'API del motore Python.
- Finché il collegamento non è attivo, saldo, profitti e posizioni restano non disponibili.
+ <b>PAPER TRADING.</b>
+ Il wallet è collegato solo per mostrare il suo indirizzo pubblico.
+ Il motore simula gli ordini e non invia transazioni reali,
+ non firma swap e non converte fondi in USDC.
+ I risultati simulati non prevedono guadagni reali.
 </div>
-<footer class="sub" style="text-align:center;padding:20px">SOLANA AUTO BOT PRO · VIRTUAL TRADING SYSTEM</footer>
+
+<footer class="sub" style="text-align:center;padding:20px">
+ SOLANA AUTO BOT PRO · PAPER TRADING SYSTEM
+</footer>
+
 </div>
 
 <script>
-const positions=document.getElementById("positions");
+const API_URL = "https://YOUR-BACKEND-HOST";
+
+const positions = document.getElementById("positions");
+
 for(let i=1;i<=10;i++){
  const el=document.createElement("div");
  el.className="pos";
- el.innerHTML=`<h3>🐙 TENTACOLO ${i}</h3>
+
+ el.innerHTML=`
+ <h3>🐙 TENTACOLO ${i}</h3>
  <span class="tag" id="state${i}">IN ATTESA</span>
  <p>Token: <b id="token${i}">—</b></p>
  <p>Valore: <b id="amount${i}">—</b></p>
  <p>P/L: <b id="pnl${i}">—</b></p>`;
+
  positions.appendChild(el);
 }
+
+function money(v){
+ return Number.isFinite(Number(v))
+ ? Number(v).toFixed(2)+" $":"—";
+}
+
+function drawChart(values){
+ if(!values||!values.length)return;
+
+ const nums=values.map(Number);
+ const min=Math.min(...nums);
+ const max=Math.max(...nums);
+ const span=max-min||1;
+
+ const points=nums.map((v,i)=>
+ `${i/(nums.length-1||1)*500},${170-(v-min)/span*145}`
+ ).join(" ");
+
+ document.getElementById("chart").innerHTML=`
+ <path d="M0 20H500 M0 65H500 M0 110H500 M0 155H500"
+ stroke="#28344b" fill="none"/>
+ <polyline points="${points}" fill="none"
+ stroke="#b68aff" stroke-width="3"
+ stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
 async function refresh(){
  try{
-  const response=await fetch("/api/status",{cache:"no-store"});
+  const response=await fetch(API_URL+"/api/status",{
+   cache:"no-store"
+  });
+
   if(!response.ok)throw new Error("API non disponibile");
+
   const data=await response.json();
-  document.getElementById("connection").textContent="● MOTORE COLLEGATO";
-  document.getElementById("botState").textContent=data.running?"BOT ATTIVO":"BOT IN PAUSA";
+
+  document.getElementById("connection").textContent=
+  "● MOTORE COLLEGATO · PAPER";
+
+  document.getElementById("botState").textContent=
+  data.running?"PAPER BOT ATTIVO":"PAPER BOT IN PAUSA";
+
   document.getElementById("equity").textContent=money(data.equity);
   document.getElementById("profit").textContent=money(data.profit);
-  document.getElementById("roi").textContent=Number(data.roi).toFixed(2)+"%";
+  document.getElementById("roi").textContent=
+  Number(data.roi).toFixed(2)+"%";
+
   document.getElementById("start").disabled=false;
   document.getElementById("stop").disabled=false;
+
   (data.positions||[]).slice(0,10).forEach((p,i)=>{
    const n=i+1;
-   document.getElementById("state"+n).textContent=p.open?"POSIZIONE APERTA":"LIBERO";
+
+   document.getElementById("state"+n).textContent=
+   p.open?"POSIZIONE APERTA":"LIBERO";
+
    document.getElementById("token"+n).textContent=p.token||"—";
    document.getElementById("amount"+n).textContent=money(p.amount);
    document.getElementById("pnl"+n).textContent=money(p.pnl);
-   document.getElementById("pnl"+n).className=Number(p.pnl)>=0?"green":"red";
+
+   document.getElementById("pnl"+n).className=
+   Number(p.pnl)>=0?"green":"red";
   });
-  if(data.history)drawChart(data.history);
-  if(data.logs)document.getElementById("log").textContent=data.logs.join("\n");
+
+  drawChart(data.history);
+
+  if(data.logs){
+   document.getElementById("log").textContent=
+   data.logs.join("\n");
+  }
+
  }catch(e){
-  document.getElementById("connection").textContent="● MOTORE NON COLLEGATO";
-  document.getElementById("botState").textContent="API non disponibile: nessuna operazione mostrata";
+  document.getElementById("connection").textContent=
+  "● MOTORE NON COLLEGATO";
+
+  document.getElementById("botState").textContent=
+  "Backend non configurato o non disponibile";
+
   document.getElementById("start").disabled=true;
   document.getElementById("stop").disabled=true;
  }
 }
-function money(v){
- return Number.isFinite(Number(v))?Number(v).toFixed(2)+" €":"—";
-}
-function drawChart(values){
- if(!values.length)return;
- const nums=values.map(Number),min=Math.min(...nums),max=Math.max(...nums);
- const span=max-min||1;
- const points=nums.map((v,i)=>`${i/(nums.length-1||1)*500},${170-(v-min)/span*145}`).join(" ");
- document.getElementById("chart").innerHTML=
- `<path d="M0 20H500 M0 65H500 M0 110H500 M0 155H500" stroke="#28344b" fill="none"/>
- <polyline points="${points}" fill="none" stroke="#b68aff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
-}
+
 async function command(path){
- try{await fetch(path,{method:"POST"});await refresh();}
- catch(e){alert("Comando non disponibile: motore non collegato.");}
+ try{
+  await fetch(API_URL+path,{method:"POST"});
+  await refresh();
+ }catch(e){
+  alert("Motore non disponibile.");
+ }
 }
-document.getElementById("start").onclick=()=>command("/api/start");
-document.getElementById("stop").onclick=()=>command("/api/stop");
+
+document.getElementById("start").onclick=
+()=>command("/api/start");
+
+document.getElementById("stop").onclick=
+()=>command("/api/stop");
+
+// Collegamento wallet: solo indirizzo pubblico.
+document.getElementById("connectWallet").onclick=async()=>{
+ const status=document.getElementById("walletStatus");
+
+ try{
+  let provider=null;
+  let name="";
+
+  if(window.phantom?.solana?.isPhantom){
+   provider=window.phantom.solana;
+   name="Phantom";
+  }
+  else if(window.solflare?.isSolflare){
+   provider=window.solflare;
+   name="Solflare";
+  }
+  else if(window.solana?.isPhantom){
+   provider=window.solana;
+   name="Phantom";
+  }
+
+  if(!provider){
+   status.textContent=
+   "Apri la pagina nel browser Phantom o Solflare.";
+   return;
+  }
+
+  const result=await provider.connect();
+
+  const address=
+  result.publicKey?.toString?.()||
+  provider.publicKey?.toString?.();
+
+  if(!address)throw new Error("Indirizzo non ricevuto");
+
+  status.textContent=
+  name+" collegato: "+
+  address.slice(0,5)+"…"+address.slice(-5);
+
+  status.style.color="#42d99a";
+
+  document.getElementById("disconnectWallet").disabled=false;
+  document.getElementById("connectWallet").textContent=
+  "WALLET COLLEGATO";
+
+  window.solanaPublicAddress=address;
+
+ }catch(e){
+  status.textContent=
+  "Connessione non completata: "+(e.message||"errore");
+ }
+};
+
+document.getElementById("disconnectWallet").onclick=async()=>{
+ try{
+  const provider=
+  window.phantom?.solana||
+  window.solflare||
+  window.solana;
+
+  if(provider?.disconnect)await provider.disconnect();
+ }catch(e){}
+
+ window.solanaPublicAddress=null;
+
+ document.getElementById("walletStatus").textContent=
+ "Wallet non collegato";
+
+ document.getElementById("walletStatus").style.color="#8792aa";
+ document.getElementById("disconnectWallet").disabled=true;
+ document.getElementById("connectWallet").textContent=
+ "CONNECT WALLET";
+};
+
 refresh();
 setInterval(refresh,10000);
 </script>
+
 </body>
 </html>
