@@ -28,7 +28,9 @@ MIN_TXNS_5M = 3
 STOP_LOSS = 0.04
 TAKE_PROFIT = 0.07
 
-POLL_SECONDS = 15
+POLL_SECONDS_EMPTY = 1
+POLL_SECONDS_ACTIVE = 5
+
 SESSION_HOURS = 12
 COOLDOWN_SECONDS = 300
 MAX_PRICE_AGE_SECONDS = 90
@@ -206,11 +208,6 @@ def score_pair(item):
 
 
 async def fetch_open_token_prices(client, tokens):
-    """
-    Aggiorna separatamente i prezzi delle posizioni aperte.
-    Non dipende dalla ricerca generale di nuovi token.
-    """
-
     unique = list(dict.fromkeys(tokens))
 
     for start in range(0, len(unique), 30):
@@ -243,8 +240,6 @@ async def fetch_open_token_prices(client, tokens):
                 if token in batch and price > 0:
                     old = price_cache.get(token)
 
-                    # Conserva la quotazione della coppia
-                    # con liquidità maggiore.
                     liquidity = number(
                         (item.get("liquidity") or {}).get("usd")
                     )
@@ -426,9 +421,10 @@ async def trading_loop():
     db = db_conn()
     session_start = time.monotonic()
     scan_number = 0
+    next_scan = time.monotonic()
 
     log("Motore paper trading avviato.")
-    log("Strategia dinamica: filtri e controllo prezzi.")
+    log("Ricerca adattiva: 1s senza trade, 5s con trade.")
 
     try:
         async with httpx.AsyncClient(
@@ -450,8 +446,7 @@ async def trading_loop():
                     break
 
                 try:
-                    # 1. Aggiorna i prezzi delle posizioni
-                    # già aperte prima di cercare nuovi token.
+                    # 1. Aggiorna i prezzi delle posizioni aperte.
                     open_rows = db.execute(
                         "SELECT * FROM positions"
                     ).fetchall()
@@ -464,7 +459,7 @@ async def trading_loop():
                         client, open_tokens
                     )
 
-                    # 2. Cerca nuovi segnali.
+                    # 2. Ricerca nuove opportunità.
                     pairs, received = await fetch_pairs(client)
                     scan_number += 1
 
@@ -480,7 +475,7 @@ async def trading_loop():
                         ).fetchone()["cash"]
                     )
 
-                    # 3. Gestisce stop loss e take profit.
+                    # 3. Gestione delle posizioni e vendite.
                     open_rows = db.execute(
                         "SELECT * FROM positions"
                     ).fetchall()
@@ -552,7 +547,7 @@ async def trading_loop():
                     )
                     db.commit()
 
-                    # 4. Calcola gli slot realmente occupati.
+                    # 4. Calcolo degli slot disponibili.
                     active_rows = db.execute(
                         "SELECT token FROM positions"
                     ).fetchall()
@@ -561,7 +556,7 @@ async def trading_loop():
                         row["token"] for row in active_rows
                     }
 
-                    # 5. Apre solo posizioni nuove e valide.
+                    # 5. Acquisto simulato delle opportunità valide.
                     for pair in pairs:
 
                         if len(open_tokens) >= MAX_POSITIONS:
@@ -593,8 +588,6 @@ async def trading_loop():
                             now()
                         ))
 
-                        # Controllo corretto: acquisto registrato
-                        # solo se SQLite ha inserito una riga.
                         if cursor.rowcount != 1:
                             continue
 
@@ -631,7 +624,7 @@ async def trading_loop():
                             f"Scansione {scan_number}: "
                             f"{received} coppie, "
                             f"{len(pairs)} segnali validi, "
-                            f"{len(open_tokens)}/10 posizioni."
+                            f"{len(open_tokens)}/{MAX_POSITIONS} posizioni."
                         )
 
                     last_error = None
@@ -640,7 +633,28 @@ async def trading_loop():
                     last_error = str(exc)[:300]
                     log("ERRORE SCANSIONE: " + last_error)
 
-                await asyncio.sleep(POLL_SECONDS)
+                # 6. Intervallo dinamico in base ai trade aperti.
+                active_count = db.execute(
+                    "SELECT COUNT(*) FROM positions"
+                ).fetchone()[0]
+
+                interval = (
+                    POLL_SECONDS_ACTIVE
+                    if active_count > 0
+                    else POLL_SECONDS_EMPTY
+                )
+
+                next_scan += interval
+
+                delay = max(
+                    0,
+                    next_scan - time.monotonic()
+                )
+
+                if delay == 0:
+                    next_scan = time.monotonic()
+
+                await asyncio.sleep(delay)
 
     finally:
         db.close()
@@ -686,7 +700,8 @@ async def status():
                 "min_liquidity_usd": MIN_LIQUIDITY_USD,
                 "min_volume_1h_usd": MIN_VOLUME_1H_USD,
                 "min_volume_5m_usd": MIN_VOLUME_5M_USD,
-                "poll_seconds": POLL_SECONDS
+                "poll_seconds_empty": POLL_SECONDS_EMPTY,
+                "poll_seconds_active": POLL_SECONDS_ACTIVE
             }
         }
 
